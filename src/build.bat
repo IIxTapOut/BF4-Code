@@ -25,6 +25,6 @@ del /q *.obj 2>nul
 
 if exist "%~dp0test.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0test.ps1"
 
-powershell -NoProfile -Command "$v=(Select-String -Path '%~dp0bf4.cpp' -Pattern 'kVer\[\]=\"([0-9.]+)\"').Matches.Groups[1].Value; $h=(Get-FileHash '%~dp0bf4.exe' -Algorithm SHA256).Hash.ToLower(); New-Item -ItemType Directory -Force '%~dp0..\bin' | Out-Null; Copy-Item '%~dp0bf4.exe' '%~dp0..\bin\bf4.exe' -Force; Set-Content -Path '%~dp0..\bin\latest.txt' -Value $v,$h -Encoding ascii; Write-Host ('Release ' + $v)"
-echo Fertig: bf4.exe, Release in bin\
+powershell -NoProfile -Command "$v=(Select-String -Path '%~dp0bf4.cpp' -Pattern 'kVer\[\]=\"([0-9.]+)\"').Matches.Groups[1].Value; $h=(Get-FileHash '%~dp0bf4.cpp' -Algorithm SHA256).Hash.ToLower(); New-Item -ItemType Directory -Force '%~dp0..\bin' | Out-Null; Set-Content -Path '%~dp0..\bin\latest.txt' -Value $v,$h -Encoding ascii; Write-Host ('Marke ' + $v)"
+echo Fertig: bf4.exe
 pause
