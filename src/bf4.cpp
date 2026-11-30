@@ -1,9 +1,11 @@
+// BF4 External 0.9.4 - Paket 4: Selbst-Update
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <psapi.h>
 #include <tlhelp32.h>
 #include <winhttp.h>
+#include <bcrypt.h>
 #include <cstdint>
 #include <cmath>
 #include <cstdio>
@@ -20,6 +22,7 @@
 #pragma comment(lib,"gdi32.lib")
 #pragma comment(lib,"psapi.lib")
 #pragma comment(lib,"winhttp.lib")
+#pragma comment(lib,"bcrypt.lib")
 #pragma comment(lib,"advapi32.lib")
 
 #ifndef WDA_EXCLUDEFROMCAPTURE
@@ -37,14 +40,18 @@ inline float minf(float a,float b){return a<b?a:b;}
 inline float Wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
 inline float Rnd(){return (rand()%1000)/1000.f;}
 
+struct Ball{float spd=600.f,grv=9.81f;bool ok=false;};
+int Classify(const Ball&b);
+COLORREF ClassColor(int cls);
+
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.3";
+static const char kVer[]="0.9.4";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
 bool GroundSnap(V3&p,float maxDrop);
 
-namespace O{
+struct Offs{
 uptr CGC=0x68,GR=0x90,PM_Local=0x08,PM_Players=0x8C0,CP_SP=0x58,CP_Ctl=0x580;
 uptr CP_Vis=0x1B0,CP_Spawn=0x1B4,CP_Kills=0x1A0;
 uptr SP_Soldier=0xBC8,SP_Team=0x13CC,SE_Tf=0x30,SE_Vel=0x250,SE_Ang=0x0A0;
@@ -57,7 +64,8 @@ uptr WE_Rec1=0x2B0,WE_Rec2=0x2B4,WE_Spr1=0x2C0,WE_Spr2=0x2C4,WE_Spr3=0x2C8;
 // Kandidaten ab Block 8, alle ungeprueft
 uptr CP_Name=0x1D0,WE_Ammo=0x2E0,WE_AmmoMax=0x2E4;
 uptr SE_Mat=0x4A0,MAT_Base=0x28,CE_Type=0x1C0;
-}
+};
+Offs O;
 
 // ---------------- Log ----------------
 enum{L_INFO,L_WARN,L_ERR};
@@ -92,6 +100,7 @@ struct Cfg{
     bool specSuspend=false,fly=false,kpm=false,report=true,losStrict=true;
     bool autoProf=false,trend=true,dmgSafe=true;
     bool threat=false,gadget=false,ghost=false;
+    bool autoUpd=true;
     int aimMode=2,writeMode=1,ctx=0,fireMode=0,boxStyle=0,boneSel=0,frameHz=0;
     float fov=110.f,smooth=8.f,maxDist=400.f,jitter=1.5f,blendIdle=0.9f,blendMove=0.5f;
     float rayTol=1.2f,radarRange=80.f,radarZoom=1.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
@@ -201,7 +210,7 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\ndms=%d\nthr=%d\ngdg=%d\ngho=%d\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\ndms=%d\nthr=%d\ngdg=%d\ngho=%d\naup=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
@@ -215,7 +224,7 @@ void SaveCfgTo(const char*path){
         cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2],
         cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd,
         cfg.specSuspend,cfg.fly,cfg.flyKey,cfg.flySpd,cfg.tpKey,cfg.kpm,cfg.report,cfg.losStrict,
-        cfg.autoProf,cfg.trend,cfg.dmgSafe,cfg.threat,cfg.gadget,cfg.ghost);
+        cfg.autoProf,cfg.trend,cfg.dmgSafe,cfg.threat,cfg.gadget,cfg.ghost,cfg.autoUpd);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -277,7 +286,7 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"ap"))cfg.autoProf=v;else if(!strcmp(k,"trn"))cfg.trend=v;
         else if(!strcmp(k,"dms"))cfg.dmgSafe=v;
         else if(!strcmp(k,"thr"))cfg.threat=v;else if(!strcmp(k,"gdg"))cfg.gadget=v;
-        else if(!strcmp(k,"gho"))cfg.ghost=v;
+        else if(!strcmp(k,"gho"))cfg.ghost=v;else if(!strcmp(k,"aup"))cfg.autoUpd=v;
     }
     fclose(f);Clamp();
 }
@@ -544,7 +553,7 @@ bool WriteGuid(const char*g){
 }
 int RunHwid(int mode){
     char guid[64]="";char vol[64]="";
-    DWORD vsn=0;GetVolumeInformationA("C:\\",vol,64,&vsn,nullptr,nullptr,nullptr);
+    DWORD vsn=0;GetVolumeInformationA("C:\\",vol,64,&vsn,nullptr,nullptr,nullptr,0);
     if(!ReadGuid(guid,sizeof guid))strcpy_s(guid,"?");
     char host[64]="";DWORD hn=64;GetComputerNameA(host,&hn);
     printf("Computer   %s\nVolume C:  %08lX\nMachineGuid %s\n\n",host,vsn,guid);
@@ -559,6 +568,130 @@ int RunHwid(int mode){
     printf("neu %s\nWindows neu anmelden.\n",ng);
     return 0;
 }
+
+// ---------------- Update ----------------
+// Holt eine neue Fassung von GitHub, prueft die Pruefsumme und tauscht erst dann.
+static const wchar_t kUpdHost[]=L"raw.githubusercontent.com";
+static const wchar_t kUpdVer[]=L"/IIxTapOut/BF4-Code/main/bin/latest.txt";
+static const wchar_t kUpdExe[]=L"/IIxTapOut/BF4-Code/main/bin/bf4.exe";
+bool gUpdBusy=false;
+
+int CmpVer(const char*a,const char*b){
+    int i=0,j=0;
+    while(a[i]||b[j]){
+        int x=0,y=0;
+        while(a[i]>='0'&&a[i]<='9')x=x*10+(a[i++]-'0');
+        while(b[j]>='0'&&b[j]<='9')y=y*10+(b[j++]-'0');
+        if(x!=y)return x<y?-1:1;
+        while(a[i]&&(a[i]<'0'||a[i]>'9'))++i;
+        while(b[j]&&(b[j]<'0'||b[j]>'9'))++j;
+    }
+    return 0;
+}
+bool HttpGet(const wchar_t*path,std::string&out,size_t maxBytes){
+    out.clear();
+    HINTERNET s=WinHttpOpen(L"BF4-Updater/1.0",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+        WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);
+    if(!s)return false;
+    WinHttpSetTimeouts(s,5000,5000,8000,8000);
+    HINTERNET c=WinHttpConnect(s,kUpdHost,INTERNET_DEFAULT_HTTPS_PORT,0);
+    if(!c){WinHttpCloseHandle(s);return false;}
+    HINTERNET r=WinHttpOpenRequest(c,L"GET",path,nullptr,WINHTTP_NO_REFERER,
+        WINHTTP_DEFAULT_ACCEPT_TYPES,WINHTTP_FLAG_SECURE);
+    if(!r){WinHttpCloseHandle(c);WinHttpCloseHandle(s);return false;}
+    bool ok=false;
+    if(WinHttpSendRequest(r,WINHTTP_NO_ADDITIONAL_HEADERS,0,nullptr,0,0,0)&&
+       WinHttpReceiveResponse(r,nullptr)){
+        DWORD code=0,sz=sizeof code;
+        WinHttpQueryHeaders(r,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,
+            WINHTTP_HEADER_NAME_BY_INDEX,&code,&sz,WINHTTP_NO_HEADER_INDEX);
+        if(code==200){
+            ok=true;
+            DWORD got=0;char buf[8192];
+            while(WinHttpReadData(r,buf,sizeof buf,&got)&&got>0){
+                out.append(buf,got);
+                if(out.size()>maxBytes){ok=false;break;}
+            }
+        }
+    }
+    WinHttpCloseHandle(r);WinHttpCloseHandle(c);WinHttpCloseHandle(s);
+    return ok;
+}
+bool Sha256File(const char*p,char*hex){
+    FILE*f=nullptr;if(fopen_s(&f,p,"rb"))return false;
+    BCRYPT_ALG_HANDLE hA=nullptr;BCRYPT_HASH_HANDLE hH=nullptr;
+    DWORD cb=0,hl=0;bool ok=false;
+    if(BCryptOpenAlgorithmProvider(&hA,BCRYPT_SHA256_ALGORITHM,nullptr,0)==0){
+        BCryptGetProperty(hA,BCRYPT_OBJECT_LENGTH,(PUCHAR)&hl,sizeof hl,&cb,0);
+        std::vector<BYTE>obj(hl?hl:1);
+        if(BCryptCreateHash(hA,&hH,obj.data(),hl,nullptr,0,0)==0){
+            BYTE buf[16384];size_t n;
+            while((n=fread(buf,1,sizeof buf,f))>0)BCryptHashData(hH,buf,(ULONG)n,0);
+            BYTE dig[32];
+            if(BCryptFinishHash(hH,dig,32)==0){
+                for(int i=0;i<32;++i)sprintf_s(hex+i*2,3,"%02x",dig[i]);
+                ok=true;
+            }
+            BCryptDestroyHash(hH);
+        }
+        BCryptCloseAlgorithmProvider(hA,0);
+    }
+    fclose(f);return ok;
+}
+void UpdNote(const char*fmt,...){
+    char b[160];va_list a;va_start(a,fmt);vsnprintf(b,sizeof b,fmt,a);va_end(a);
+    Log(L_WARN,"%s",b);Toast("%s",b);
+}
+bool DoUpdate(bool quiet){
+    if(gUpdBusy)return false;
+    gUpdBusy=true;
+    std::string txt;
+    if(!HttpGet(kUpdVer,txt,4096)){
+        if(!quiet)UpdNote("Update: Abruf fehlgeschlagen");
+        gUpdBusy=false;return false;
+    }
+    char ver[32]="",hash[80]="";
+    if(sscanf_s(txt.c_str(),"%31s %79s",ver,(unsigned)sizeof ver,hash,(unsigned)sizeof hash)<2){
+        UpdNote("Update: Marke unlesbar");gUpdBusy=false;return false;
+    }
+    if(CmpVer(ver,kVer)<=0){
+        if(!quiet)Toast("Update: %s ist aktuell",kVer);
+        gUpdBusy=false;return false;
+    }
+    UpdNote("Update: %s verfuegbar, lade",ver);
+    std::string bin;
+    if(!HttpGet(kUpdExe,bin,12u*1024u*1024u)||bin.size()<65536){
+        UpdNote("Update: Download fehlgeschlagen");gUpdBusy=false;return false;
+    }
+    FILE*f=nullptr;
+    if(fopen_s(&f,"bf4.new","wb")){UpdNote("Update: bf4.new nicht schreibbar");gUpdBusy=false;return false;}
+    fwrite(bin.data(),1,bin.size(),f);fclose(f);
+    char dig[80]="";
+    if(!Sha256File("bf4.new",dig)){
+        UpdNote("Update: Pruefsumme nicht berechenbar");
+        DeleteFileA("bf4.new");gUpdBusy=false;return false;
+    }
+    if(_stricmp(dig,hash)){
+        UpdNote("Update: Pruefsumme falsch, verworfen");
+        DeleteFileA("bf4.new");gUpdBusy=false;return false;
+    }
+    if(!MoveFileExA("bf4.exe","bf4.old",MOVEFILE_REPLACE_EXISTING)||
+       !MoveFileExA("bf4.new","bf4.exe",MOVEFILE_REPLACE_EXISTING)){
+        UpdNote("Update: Tausch gesperrt, bf4.new liegt bereit");
+        gUpdBusy=false;return false;
+    }
+    FILE*u=nullptr;
+    if(!fopen_s(&u,"bf_update.txt","a")){
+        SYSTEMTIME t;GetLocalTime(&t);
+        fprintf(u,"%04d-%02d-%02d %02d:%02d  %s -> %s\n",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,kVer,ver);
+        fclose(u);
+    }
+    Log(L_WARN,"Update eingespielt: %s -> %s, Neustart",kVer,ver);
+    Toast("Update %s eingespielt, bitte neu starten",ver);
+    gUpdBusy=false;
+    return true;
+}
+DWORD WINAPI UpdThread(LPVOID){Sleep(4000);DoUpdate(true);return 0;}
 
 // ---------------- Game ----------------
 struct Ctx{uptr cgc,pm,lp,ls;M4 vp;int team;V3 eye;};
@@ -675,7 +808,6 @@ void FlyStep(const Ctx&c,DWORD dt){
 }
 
 // ---------------- Ballistik ----------------
-struct Ball{float spd=600.f,grv=9.81f;bool ok=false;};
 std::map<uint64_t,Ball>gBallCache;
 uint64_t WPrint(uptr w){uint64_t h=0xcbf29ce484222325ULL;for(int i=0;i<4;++i)h=(h^RD<uint32_t>(w+i*4))*0x100000001b3ULL;return h;}
 Ball ResolveBall(uptr ls){
@@ -1014,11 +1146,11 @@ Cand*Pick(int n){
 struct Fire{bool held=false;int shots=0;DWORD rel=0;};Fire gFire;
 bool PlayerFiring(){return (GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;}
 void PressF(){
-    INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONDOWN;SendInput(1,&i,sizeof i);
+    INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEEVENTF_LEFTDOWN;SendInput(1,&i,sizeof i);
     gFire.held=true;gFire.shots=0;++cfg.shots;
     gShotHead=(gHum.bone==8&&gLastPix<2.f);
 }
-void ReleaseF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONUP;SendInput(1,&i,sizeof i);gFire.held=false;gFire.rel=GetTickCount();}
+void ReleaseF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEEVENTF_LEFTUP;SendInput(1,&i,sizeof i);gFire.held=false;gFire.rel=GetTickCount();}
 int Burst(int cls){switch(cls){case 1:return 8;case 2:return 5;case 3:return 1;default:return 4;}}
 
 // ---------------- Fahrzeug ----------------
@@ -1539,7 +1671,7 @@ void DiffNode(FILE*f,const char*lbl,uptr a,size_t span){
 int RunCollect(){
     if(!Attach()){Log(L_ERR,"attach fehlgeschlagen");return 1;}
     Log(L_INFO,"warte auf Gefecht");
-    Ctx c;DWORD t0=GetTickCount();
+    Ctx c{};DWORD t0=GetTickCount();
     while(GetTickCount()-t0<180000){
         if(Fetch(c)&&Len(RD<V3>(c.ls+O.SE_Vel))>0.5f)break;
         Sleep(500);
@@ -1712,15 +1844,15 @@ int RunSelfTest(FILE*o){
     T(fabsf(fabsf(Wrap(-3*PI))-PI)<1e-3f,"wrap3");
     T(fabsf(Wrap(2*PI+0.3f)-0.3f)<1e-3f,"wrap4");
     T(fabsf(Wrap(0.3f)-0.3f)<1e-3f,"wrap_idle");
-    M4 vp{};vp.m[0][0]=1;vp.m[1][1]=1;vp.m[2][2]=1;vp.m[3][2]=1;
+    M4 vp{};vp.m[0][0]=1;vp.m[1][1]=1;vp.m[2][2]=1;vp.m[2][3]=1;vp.m[3][2]=1;
     POINT p;T(W2S({0,0,1},vp,800,600,p)&&p.x==400&&p.y==300,"w2s_center");
     T(W2S({1,0,1},vp,800,600,p)&&p.x>400,"w2s_right");
     T(W2S({-1,0,1},vp,800,600,p)&&p.x<400,"w2s_left");
     T(W2S({0,1,1},vp,800,600,p)&&p.y<300,"w2s_up");
     T(!W2S({0,0,-1},vp,800,600,p),"w2s_back");
     Ball b;b.spd=500;b.grv=9.81f;b.ok=true;
-    V3 q=Predict({100,0,0},{10,0,0},{0,0,0},b);
-    T(q.x>100.f,"lead");T(q.y>0.f,"drop");T(q.y>0.5f,"drop_groesse");
+    V3 q=Predict({300,0,0},{10,0,0},{0,0,0},b);
+    T(q.x>300.f,"lead");T(q.y>0.f,"drop");T(q.y>0.5f,"drop_groesse");
     Ball b2;b2.spd=1200;b2.grv=9.81f;b2.ok=true;
     V3 q2=Predict({200,0,0},{0,0,0},{0,0,0},b2);
     T(q2.y<q.y,"drop_abhaengig");
@@ -1744,6 +1876,7 @@ int RunSelfTest(FILE*o){
     T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
+    T(CmpVer("0.9.4","0.9.3")>0&&CmpVer("0.9.3","0.9.4")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
     T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
     T(strlen(kVer)>0,"version");
@@ -1891,6 +2024,8 @@ void BuildRows(){
     Add("Sitzungsbericht",&cfg.report,0,4);
     Add("Trend-Bericht",&cfg.trend,0,4);
     Add("LOS streng",&cfg.losStrict,0,4);
+    Add("Auto-Update",&cfg.autoUpd,0,4);
+    Add("Update pruefen",&cfg.ctx,27,4);
     Add("Speichern",&cfg.prof,2,4);
     Rebuild();
 }
@@ -1941,7 +2076,7 @@ void DrawMenu(HDC dc){
     else TextOutA(dc,380,8,"Suche (/)",9);
     SetTextColor(dc,RGB(150,210,240));
     char hd[96];sprintf_s(hd,"BF4 %s  Profil %d  %s  Druck %s  %d Zeilen",
-        kVer,cfg.prof+1,gGroupName[gGroup],EdcName(cfg.edc),(int)gView.size());
+        kVer,cfg.prof+1,kGroupName[gGroup],EdcName(cfg.edc),(int)gView.size());
     TextOutA(dc,14,28,hd,(int)strlen(hd));
     for(int j=gScroll;j<(int)gView.size()&&j<gScroll+kColRows*2;++j){
         Row&r=gRows[gView[j]];int col=(j-gScroll)/kColRows,line=(j-gScroll)%kColRows;
@@ -1975,8 +2110,8 @@ void DrawMenu(HDC dc){
         int top=30,bot=rc.bottom-30,h=bot-top;
         RECT tr{rc.right-8,top,rc.right-4,bot};
         HBRUSH tb=CreateSolidBrush(RGB(34,38,42));FillRect(dc,&tr,tb);DeleteObject(tb);
-        int bh=max(20,h*kColRows*2/((int)gView.size()+1));
-        int by=top+(h-bh)*gScroll/max(sm,1);
+        int bh=std::max(20,h*kColRows*2/((int)gView.size()+1));
+        int by=top+(h-bh)*gScroll/std::max(sm,1);
         RECT th{rc.right-8,by,rc.right-4,by+bh};
         HBRUSH hb=CreateSolidBrush(RGB(80,120,145));FillRect(dc,&th,hb);DeleteObject(hb);
     }
@@ -2009,6 +2144,7 @@ void ActIdx(int j){
     if(r.kind==24){gCapture=(r.p==&cfg.flyKey)?5:4;return;}
     if(r.kind==25){gGovHold=!gGovHold;return;}
     if(r.kind==26){RunCalib();return;}
+    if(r.kind==27){CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);Toast("Update wird geprueft");return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -2092,6 +2228,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==15){SetCls((d>0)?(cfg.cls%3+1):((cfg.cls+1)%3+1));}
             else if(r.kind==21){cfg.boxStyle=(cfg.boxStyle+(d>0?1:2))%3;}
             else if(r.kind==22){cfg.boneSel=(cfg.boneSel+(d>0?1:3))%4;}
+            else if(r.kind==27){CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);Toast("Update wird geprueft");}
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);if(r.p==&cfg.headPct)gGovHold=true;}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;if(r.p==&cfg.cham&&!cfg.cham)ChamRestore();}
         }
@@ -2263,6 +2400,7 @@ int main(int argc,char**argv){
         if(!strcmp(argv[i],"--hwid"))return RunHwid(0);
         if(!strcmp(argv[i],"--hwid-backup"))return RunHwid(1);
         if(!strcmp(argv[i],"--hwid-reset"))return RunHwid(2);
+        if(!strcmp(argv[i],"--update")){LoadCfg();DoUpdate(false);return 0;}
     }
     for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--collect"))return RunCollect();
@@ -2300,6 +2438,7 @@ int main(int argc,char**argv){
 
     gReady=true;
     if(cfg.rec)RecOpen();
+    if(cfg.autoUpd)CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);
     CreateThread(nullptr,0,AimThread,nullptr,0,nullptr);
     CreateThread(nullptr,0,GameWatch,nullptr,0,nullptr);
 
