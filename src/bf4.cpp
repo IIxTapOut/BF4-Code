@@ -1,4 +1,4 @@
-// BF4 External 0.9.4 - Paket 4: Selbst-Update
+// BF4 External 0.9.4 - Paket 4: Quelle holen
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -569,11 +569,12 @@ int RunHwid(int mode){
     return 0;
 }
 
-// ---------------- Update ----------------
-// Holt eine neue Fassung von GitHub, prueft die Pruefsumme und tauscht erst dann.
+// ---------------- Quelle holen ----------------
+// Holt die aktuelle bf4.cpp von GitHub, prueft die Pruefsumme und legt sie ab.
+// Gebaut wird danach mit build.bat, damit kein laufendes Programm getauscht wird.
 static const wchar_t kUpdHost[]=L"raw.githubusercontent.com";
 static const wchar_t kUpdVer[]=L"/IIxTapOut/BF4-Code/main/bin/latest.txt";
-static const wchar_t kUpdExe[]=L"/IIxTapOut/BF4-Code/main/bin/bf4.exe";
+static const wchar_t kUpdSrc[]=L"/IIxTapOut/BF4-Code/main/src/bf4.cpp";
 bool gUpdBusy=false;
 
 int CmpVer(const char*a,const char*b){
@@ -658,36 +659,37 @@ bool DoUpdate(bool quiet){
         if(!quiet)Toast("Update: %s ist aktuell",kVer);
         gUpdBusy=false;return false;
     }
-    UpdNote("Update: %s verfuegbar, lade",ver);
-    std::string bin;
-    if(!HttpGet(kUpdExe,bin,12u*1024u*1024u)||bin.size()<65536){
+    UpdNote("Update: %s verfuegbar, lade Quelle",ver);
+    std::string src;
+    if(!HttpGet(kUpdSrc,src,2u*1024u*1024u)||src.size()<20000){
         UpdNote("Update: Download fehlgeschlagen");gUpdBusy=false;return false;
     }
     FILE*f=nullptr;
-    if(fopen_s(&f,"bf4.new","wb")){UpdNote("Update: bf4.new nicht schreibbar");gUpdBusy=false;return false;}
-    fwrite(bin.data(),1,bin.size(),f);fclose(f);
+    if(fopen_s(&f,"bf4.cpp.new","wb")){UpdNote("Update: bf4.cpp.new nicht schreibbar");gUpdBusy=false;return false;}
+    fwrite(src.data(),1,src.size(),f);fclose(f);
     char dig[80]="";
-    if(!Sha256File("bf4.new",dig)){
+    if(!Sha256File("bf4.cpp.new",dig)){
         UpdNote("Update: Pruefsumme nicht berechenbar");
-        DeleteFileA("bf4.new");gUpdBusy=false;return false;
+        DeleteFileA("bf4.cpp.new");gUpdBusy=false;return false;
     }
     if(_stricmp(dig,hash)){
         UpdNote("Update: Pruefsumme falsch, verworfen");
-        DeleteFileA("bf4.new");gUpdBusy=false;return false;
+        DeleteFileA("bf4.cpp.new");gUpdBusy=false;return false;
     }
-    if(!MoveFileExA("bf4.exe","bf4.old",MOVEFILE_REPLACE_EXISTING)||
-       !MoveFileExA("bf4.new","bf4.exe",MOVEFILE_REPLACE_EXISTING)){
-        UpdNote("Update: Tausch gesperrt, bf4.new liegt bereit");
+    if(!MoveFileExA("bf4.cpp","bf4.cpp.old",MOVEFILE_REPLACE_EXISTING)||
+       !MoveFileExA("bf4.cpp.new","bf4.cpp",MOVEFILE_REPLACE_EXISTING)){
+        UpdNote("Update: Quelle liegt als bf4.cpp.new bereit");
         gUpdBusy=false;return false;
     }
     FILE*u=nullptr;
     if(!fopen_s(&u,"bf_update.txt","a")){
         SYSTEMTIME t;GetLocalTime(&t);
-        fprintf(u,"%04d-%02d-%02d %02d:%02d  %s -> %s\n",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,kVer,ver);
+        fprintf(u,"%04d-%02d-%02d %02d:%02d  Quelle %s -> %s\n",
+            t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,kVer,ver);
         fclose(u);
     }
-    Log(L_WARN,"Update eingespielt: %s -> %s, Neustart",kVer,ver);
-    Toast("Update %s eingespielt, bitte neu starten",ver);
+    Log(L_WARN,"Quelle auf %s geholt, Neubau noetig",ver);
+    Toast("Quelle %s geholt, build.bat ausfuehren",ver);
     gUpdBusy=false;
     return true;
 }
@@ -2025,7 +2027,7 @@ void BuildRows(){
     Add("Trend-Bericht",&cfg.trend,0,4);
     Add("LOS streng",&cfg.losStrict,0,4);
     Add("Auto-Update",&cfg.autoUpd,0,4);
-    Add("Update pruefen",&cfg.ctx,27,4);
+    Add("Quelle holen",&cfg.ctx,27,4);
     Add("Speichern",&cfg.prof,2,4);
     Rebuild();
 }
@@ -2144,7 +2146,7 @@ void ActIdx(int j){
     if(r.kind==24){gCapture=(r.p==&cfg.flyKey)?5:4;return;}
     if(r.kind==25){gGovHold=!gGovHold;return;}
     if(r.kind==26){RunCalib();return;}
-    if(r.kind==27){CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);Toast("Update wird geprueft");return;}
+    if(r.kind==27){CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);Toast("Quelle wird geprueft");return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -2228,7 +2230,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==15){SetCls((d>0)?(cfg.cls%3+1):((cfg.cls+1)%3+1));}
             else if(r.kind==21){cfg.boxStyle=(cfg.boxStyle+(d>0?1:2))%3;}
             else if(r.kind==22){cfg.boneSel=(cfg.boneSel+(d>0?1:3))%4;}
-            else if(r.kind==27){CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);Toast("Update wird geprueft");}
+            else if(r.kind==27){CreateThread(nullptr,0,UpdThread,nullptr,0,nullptr);Toast("Quelle wird geprueft");}
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);if(r.p==&cfg.headPct)gGovHold=true;}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;if(r.p==&cfg.cham&&!cfg.cham)ChamRestore();}
         }
