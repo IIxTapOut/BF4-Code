@@ -20,6 +20,10 @@
 #pragma comment(lib,"psapi.lib")
 #pragma comment(lib,"winhttp.lib")
 
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+
 using uptr=uintptr_t;
 struct V3{float x,y,z;};
 struct M4{float m[4][4];};
@@ -291,7 +295,7 @@ void RollVar(){
     gSkip=Rnd()*100<gVarNoAim;
 }
 int PickBone(){
-    int hp=(cfg.warmup&&Warmup())?min(cfg.headPct,34):cfg.headPct;
+    int hp=(cfg.warmup&&Warmup())?std::min(cfg.headPct,34):cfg.headPct;
     int r=rand()%100;
     if(r<(int)(hp*gVarFov))return 8;
     if(r<(int)(hp*gVarFov+45))return 7;
@@ -620,8 +624,8 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
     case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawMenu(dc);EndPaint(h,&ps);return 0;}
     case WM_LBUTTONDOWN:Act(HIWORD(l));InvalidateRect(h,nullptr,FALSE);return 0;
     case WM_KEYDOWN:
-        if(w==VK_UP)gSel=max(gSel-1,0);
-        else if(w==VK_DOWN)gSel=min(gSel+1,(int)gRows.size()-1);
+        if(w==VK_UP)gSel=std::max(gSel-1,0);
+        else if(w==VK_DOWN)gSel=std::min(gSel+1,(int)gRows.size()-1);
         else if(w==VK_RETURN)Act(30+gSel*18);
         else if(w==VK_LEFT||w==VK_RIGHT){
             Row&r=gRows[gSel];float d=(w==VK_RIGHT)?1.f:-1.f;
