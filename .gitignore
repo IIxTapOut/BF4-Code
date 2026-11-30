@@ -1,0 +1,11 @@
+bin/
+*.exe
+*.obj
+*.pdb
+*.log
+bf.ini
+bf.ini.tmp
+bf_dump.txt
+bf_test.txt
+bf_log.txt
+bf_log.old
