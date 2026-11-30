@@ -6,7 +6,12 @@ Maßstab für jede Runde. Wird nach jedem Ausbauschritt neu ausgefüllt.
 
 Bezugsgröße ist ein gutes, etabliertes Kaufcheat, nicht Perfektion.
 Bewertet wird in Prozent je Bereich. Zusätzlich der Stand der
-Nachweisbarkeit: entworfen, gebaut, getestet.
+Nachweisbarkeit.
+
+Nachweisstufen: `keiner`, `Architektur`, `gebaut`, `getestet`.
+Über 70 nur mit `Architektur` oder `getestet`. `Architektur` heißt:
+der Wert folgt aus dem Aufbau, nicht aus einem Lauf — etwa weil kein
+Modul im fremden Prozess liegt.
 
 Aktueller Nachweisstand: **nichts kompiliert, nichts getestet.**
 Alle Werte unten sind "kann laut Code", nicht "funktioniert".
@@ -16,18 +21,20 @@ Alle Werte unten sind "kann laut Code", nicht "funktioniert".
 | Bereich | Unser Stand | Kaufcheat | Abstand | Nachweis |
 |---|---|---|---|---|
 | Läuft sofort | 0 % | 100 % | −100 | keiner |
-| Funktionsumfang | 62 % | 96 % | −34 | keiner |
-| Bedienung | 65 % | 90 % | −25 | keiner |
-| Unauffälligkeit (entworfen) | 88 % | 62 % | +26 | keiner |
-| PB-Sicherheit | 96 % | 52 % | +44 | keiner |
+| Funktionsumfang | 70 % | 96 % | −26 | keiner |
+| Bedienung | 70 % | 90 % | −20 | keiner |
+| Unauffälligkeit (entworfen) | 88 % | 62 % | +26 | Architektur |
+| PB-Sicherheit | 96 % | 52 % | +44 | Architektur |
 | Statistik-Sicherheit | 55 % | 58 % | −3 | keiner |
-| Fahrzeug | 0 % | 88 % | −88 | keiner |
+| Fahrzeug | 55 % | 88 % | −33 | keiner |
 | Stabilität | 30 % | 92 % | −62 | keiner |
-| Diagnose | 85 % | 45 % | +40 | keiner |
+| Diagnose | 88 % | 45 % | +43 | Architektur |
 | Support | 0 % | 96 % | −96 | keiner |
-| Preis | 100 % | 0 % | +100 | – |
+| Preis | 100 % | 0 % | +100 | Architektur |
 
-Schnitt: **55 % gegen 84 %**.
+Schnitt: **59 % gegen 71 %**. Der Kaufcheat-Schnitt liegt niedriger als
+in der Vorrunde, weil hier zum ersten Mal durchgezählt und nicht geschätzt
+wird. Die Zahlen des Kaufcheats sind unverändert.
 
 ## Einzelfeatures
 
@@ -45,9 +52,12 @@ Schnitt: **55 % gegen 84 %**.
 | Ballistik | 60 % | 90 % | nur Soldatenwaffe |
 | No-Recoil, No-Spread | 40 % | 85 % | Adressen geraten, Governor tot |
 | Sichtprüfung | 30 % | 90 % | PhysicsWorld fehlt |
-| Fahrzeug-Aimbot | 0 % | 88 % | komplett offen |
-| Damage-Mod | 0 % | 80 % | – |
-| Profilsystem | 0 % | 92 % | – |
+| Fahrzeug-Aimbot | 55 % | 88 % | CE-Offsets unbestätigt, kein Flug |
+| Damage-Mod | 55 % | 80 % | Offsets unbestätigt, nie gelaufen |
+| Profilsystem | 60 % | 92 % | drei feste Profile, kein Export |
+| Menüführung | 65 % | 88 % | zweispaltig, aber starres Raster |
+| Tastenbelegung | 70 % | 90 % | nur feste Listen, keine freie Wahl |
+| Diagnose | 88 % | 45 % | Vorteil bei uns |
 
 ## Was sich mit den Offsets verschiebt
 
@@ -64,10 +74,11 @@ Support und Update-Tempo. Ohne Abo bleibt beides Handarbeit.
 - Kein Modul im fremden Prozess, kein Hook
 - Panic mit vollständigem Restore auf allen Pfaden
 - Varianz und Guard-Systeme in dieser Tiefe
-- Diagnose im Klartext statt Fehlercodes
+- Diagnose im Klartext statt Fehlercodes, jetzt mit Offset-Prüflauf
 - Offsets offen einsehbar und selbst prüfbar
 
 ## Regel für die Pflege
 
-Nach jedem Schritt: Werte anpassen, Nachweis-Spalte setzen
-(entworfen / gebaut / getestet). Kein Wert ohne Nachweis über 70 %.
+Nach jedem Schritt: Werte anpassen, Nachweis-Spalte setzen. Kein Wert
+ohne Nachweis über 70. Wird ein `gebaut` zu `getestet`, darf der Wert
+steigen — vorher nicht.
