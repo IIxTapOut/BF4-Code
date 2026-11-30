@@ -6,6 +6,21 @@ Legende: ENTWURF / GEBAUT / GETESTET / TOT
 `GEBAUT` = Code vollständig im Repo, nie kompiliert, nie gelaufen.
 Prozentwerte über 70 nur bei `GETESTET`.
 
+## Zielbild
+
+In jedem Funktionsbereich über ein gutes Kaufcheat hinaus. Ausgenommen
+bleiben nur Support und Update-Tempo, die ein Einzelner nicht schlägt.
+Preis ist bereits entschieden.
+
+Der Weg dahin geht über Tiefe statt Breite: nicht jede Funktion
+mitnehmen, sondern die, die ein Kaufcheat nur halb macht, richtig
+machen — und die Unauffälligkeit dabei nicht verlieren. Jeder Posten
+in „Fehlend“ trägt deshalb Aufwand und Ban-Risiko.
+
+Aufwand: S = wenige Zeilen, M = eigener Block, L = eigenes Teilsystem.
+Risiko: grün = kaum messbar, gelb = im Spectate sichtbar, rot = klar
+auffällig.
+
 ## Lesend
 
 | Feature | Status | Umfang | Grenze |
@@ -65,6 +80,85 @@ Prozentwerte über 70 nur bei `GETESTET`.
 | Build markieren | GEBAUT | setzt die Referenz für die Buildwache |
 | Log mit Rotation | GEBAUT | 256 KB, eine Sicherung |
 
+## Fehlend
+
+Alles hier ist ENTWURF. Reihenfolge in der Roadmap, nicht in den Tabellen.
+
+### ESP
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Namen über Box | Ziel sofort einordenbar, Squad-Erkennung | S | grün |
+| Skelett | Trefferlage lesbar, auch hinter Deckung | M | grün |
+| Boxstile: Ecken, gefüllt, Umriss | lesbar auf jeder Karte | S | grün |
+| Farbe nach Klasse und HP-Zustand | Priorität auf einen Blick | S | grün |
+| HP als Zahl neben dem Balken | Resttreffer abschätzbar | S | grün |
+| Waffen-Icon in der Box | Reichweite und Gefahr einschätzbar | M | grün |
+| Distanz-Skalierung der Box bei Zoom | Box bleibt lesbar im Zielfernrohr | S | grün |
+| Off-Screen-Pfeile | Richtung bei 360°-Bewegung | M | grün |
+| Gadget- und Minen-ESP | Claymore, C4, Spawnbake vorher sehen | M | gelb |
+| Priorisierung nach Bedrohung | nächster echter Gegner zuerst | M | grün |
+
+### Radar
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Höhe als Auf/Ab-Marke | Stockwerk unterscheidbar | S | grün |
+| Reichweite einstellbar | Karte statt Übersicht | S | grün |
+| Zoomstufe | Nahbereich feiner | S | grün |
+| Fahrzeuge und Flugzeuge getrennt | Luftlage sichtbar | S | gelb |
+| Ringe und Sektorlinien | Entfernung ablesbar | S | grün |
+
+### Aimbot
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Triggerbot mit einstellbarem Delay | Schuss im richtigen Moment, ohne Dauerfeuer | M | gelb |
+| Knochenauswahl als Liste | Hals, Becken, Bein statt festem Schema | S | grün |
+| Bedrohungslogik in der Zielwahl | zuerst der, der zurückfeuert | M | grün |
+| Frame-Timing statt 2-ms-Schleife | glattere Bewegung bei 144 Hz | M | grün |
+| Fitts-Kurve: Overshoot, Micro-Correction | menschliche Annäherung statt linearem Blend | L | grün |
+| Ermüdung über Sitzungsdauer | Fehlerquote steigt wie beim Menschen | S | grün |
+| Recoil-Kompensation als Winkelkorrektur | Dauerfeuer bleibt im Ziel | M | gelb |
+| Vorhalt für Raketen und Granaten | Fahrzeug- und Werfertreffer | M | gelb |
+
+### Fahrzeug
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Flugzeug- und Heli-Aimbot | Luftkampf, der größte Einzelposten | L | gelb |
+| Vorhalt für ungelenkte Raketen | Panzer und Boote treffen | M | gelb |
+| Fahrzeug-ESP mit Typ und HP | vor dem Aufsitzen wissen, was kommt | S | gelb |
+
+### Welt und Bewegung
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Teleport zum Wegpunkt | Wege sparen, auffällig | M | rot |
+| Fly-Hack mit einstellbarer Geschwindigkeit | Höhenvorteil, sehr auffällig | L | rot |
+| Gadget-Platzierung ohne Animation | schneller Aufbau | M | gelb |
+
+### Bedienung
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Menü mit Suche und Gruppen | 43 Zeilen werden wieder findbar | M | grün |
+| Freie Tastenbelegung per Abfrage | jede Taste, nicht nur Listen | M | grün |
+| Config-Export und -Import als Text | Teilen und Sichern | S | grün |
+| Presets pro Waffengattung | Umschalten statt Einstellen | M | grün |
+| Overlay-Anpassung: Position, Größe, Schrift | Lesbarkeit auf jedem Monitor | M | grün |
+
+### Meta
+
+| Feature | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| HWID-Spoofer als eigenes Werkzeug | nach HWID-Ban wieder spielbar | M | grün |
+| Packer und Signaturwechsel | sinkende Signaturerkennung | M | gelb |
+| Loader mit Versionsprüfung | passt zur Buildwache | M | grün |
+| Spectator-Namen und Auto-Suspend | man sieht, wer zuschaut | M | grün |
+| KPM und Trefferquote in der Self-Info | eigene Leistung messbar | S | grün |
+| Sitzungsbericht als Datei | Vergleich zwischen Runden | S | grün |
+
 ## Allgemeine Hinweise
 
 - Immer Borderless Windowed, nie Fullscreen.
@@ -74,6 +168,7 @@ Prozentwerte über 70 nur bei `GETESTET`.
 - Nach jedem Patch: --check. Rot heißt Offsets veraltet, nicht "kaputt".
 - Nach jedem Patch: Build markieren, sonst warnt die Wache dauerhaft.
 - Ein Absturz mit aktiven Writes hinterlässt veränderte Werte bis zum Respawn.
+- Bei jedem roten Posten aus „Fehlend“: erst grün, dann gelb, rot zuletzt.
 
 ## Handlungsanweisungen
 
@@ -99,15 +194,22 @@ auf TOT setzen, nicht weiter benutzen.
 
 ## Roadmap
 
-Reihenfolge nach bestätigten Entscheidungen: unauffällig vor stark,
-nur zwei Schreib-Features, möglichst wenig Handarbeit.
+Reihenfolge nach bestätigten Entscheidungen: erst lauffähig, dann
+unauffällig stark, dann bequem.
 
 1. Erster Build, dann --selftest, --check, --collect
 2. Prüflauf im Gefecht, Schwellen der Prüfbereiche kalibrieren
 3. Offsets gegen Dump verifizieren, OFFSETS.md führen
 4. Recoil- und Spread-Adressen in O aufnehmen, damit der Prüflauf sie sieht
-5. LOS nach Signaturbestätigung aktivieren
-6. Fitts-Ausbau: Overshoot, Micro-Correction, Fatigue, winkelabhängige Reaktion
+5. ESP-Grünposten: Namen, Boxstile, Farbe, HP-Zahl, Skalierung
+6. Radar-Grünposten: Reichweite, Zoom, Höhe, Ringe
+7. Menü mit Suche und Gruppen, freie Tastenbelegung, Config-Export
+8. Knochenauswahl, Bedrohungslogik, Frame-Timing, Fitts-Kurve
+9. Triggerbot, dann Recoil-Kompensation
+10. Fahrzeug-ESP, Raketenvorhalt, Flugzeug- und Heli-Aimbot
+11. LOS nach Signaturbestätigung aktivieren
+12. Meta: Spectator-Namen, KPM, Sitzungsbericht, HWID-Spoofer, Loader
+13. Rotposten zuletzt: Teleport, Fly-Hack
 
 Nicht geplant: Audio, Power-Positionen, Counter-Matrix, Vehicle-Timer,
 Stationen, Anti-Aim, Ping-Proxy.
@@ -124,9 +226,12 @@ Stationen, Anti-Aim, Ping-Proxy.
 8. Tastenbelegung nur aus festen Listen, keine freie Belegung
 9. Menü hat 43 von 44 Plätzen belegt, eine neue Zeile sprengt die zweite Spalte
 10. Buildmarke ist ein Zeitstempel, keine Versionsnummer
+11. radarRange steckt in der Config, hat aber keine Menüzeile und ist nur im Code erreichbar
 
 ## Risiko-Kurzfassung
 
 PunkBuster prüft keine Heap-Integrität. Reale Gegner sind FairFight, BF4DB
 mit Banliste, AdKats-HSK-Checker ab 50 % HS/K, und Admins im Spectate.
 Deshalb: HS-Rate unter 45 halten, nie 0 % Recoil, nie 0 % Spread.
+Teleport und Fly sind die zwei Funktionen, die auch ein Laie im Spectate
+sofort erkennt — sie kommen zuletzt.
