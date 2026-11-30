@@ -43,12 +43,17 @@ uptr SE_HP=0x140,SE_Bones=0x2B0,SE_Wep=0x578,SW_Wep=0x38,SW_Muzzle=0x510,WE_Proj
 uptr HC_HP=0x20,HC_Max=0x24,GR_VP=0xD30,PD_Spd=0x120,PD_Grv=0x124;
 uptr CE_Tf=0x30,CE_HP=0x140,CE_Ang=0x0A0;
 uptr WE_DmgMin=0x2D0,WE_DmgMax=0x2D4,WE_Zoom=0x330;
+// Kandidaten ab Block 8, alle ungeprueft
+uptr CP_Name=0x1D0,WE_Ammo=0x2E0,WE_AmmoMax=0x2E4;
+uptr SE_Mat=0x4A0,MAT_Base=0x28,CE_Type=0x1C0;
 }
 
 // ---------------- Log ----------------
 enum{L_INFO,L_WARN,L_ERR};
-char gToast[160]="";DWORD gToastAt=0;
+char gToast[160]="";DWORD gToastAt=0;int gLogLevel=1;
 void Log(int l,const char*fmt,...){
+    if(l==L_INFO&&gLogLevel<2)return;
+    if(l==L_WARN&&gLogLevel<1)return;
     WIN32_FILE_ATTRIBUTE_DATA d;
     if(GetFileAttributesExA("bf_log.txt",GetFileExInfoStandard,&d)&&d.nFileSizeLow>262144)
         MoveFileExA("bf_log.txt","bf_log.old",MOVEFILE_REPLACE_EXISTING);
@@ -61,7 +66,7 @@ void Log(int l,const char*fmt,...){
 
 // ---------------- Config ----------------
 struct Cfg{
-    bool esp=true,radar=true,self=true,team=true,aim=true,vis=false,spawnF=true,skipVeh=false;
+    bool esp=true,radar=true,self=true,team=true,aim=true,vis=false,spawnF=false,skipVeh=false;
     bool worldEsp=false,spot=false,hitSnd=false,specAuto=true,warmup=true,streamproof=false;
     bool writeAuto=true,recOn=true,sprOn=true,muzzle=true;
     bool vehAim=false,vehInf=true;
@@ -71,7 +76,7 @@ struct Cfg{
     float rayTol=1.2f,radarRange=80.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
     float vehFov=25.f,vehRate=90.f,vehSpd=350.f;
     int react=120,headPct=40,kills=0,hs=0;
-    int aimKey=VK_XBUTTON1,panicKey=VK_CAPITAL,menuKey=VK_INSERT,edc=0,prof=0;
+    int aimKey=VK_XBUTTON1,panicKey=VK_CAPITAL,menuKey=VK_INSERT,edc=0,prof=0,logLvl=1;
 };
 Cfg cfg;
 DWORD gSession=0;
@@ -84,6 +89,7 @@ void Clamp(){
     cfg.vehFov=std::clamp(cfg.vehFov,5.f,90.f);cfg.vehRate=std::clamp(cfg.vehRate,10.f,400.f);
     cfg.vehSpd=std::clamp(cfg.vehSpd,50.f,1500.f);
     cfg.dmg=std::clamp(cfg.dmg,1.f,4.f);
+    cfg.logLvl=std::clamp(cfg.logLvl,0,2);
     if(!cfg.aimKey)cfg.aimKey=VK_XBUTTON1;
     if(!cfg.panicKey)cfg.panicKey=VK_CAPITAL;
     if(!cfg.menuKey)cfg.menuKey=VK_INSERT;
@@ -132,13 +138,13 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
         RecFixS(),SprFixS(),cfg.recOn,cfg.sprOn,cfg.dmg,cfg.muzzle,cfg.edc,
         cfg.vehAim,cfg.vehFov,cfg.vehRate,cfg.vehSpd,cfg.vehInf,cfg.dmgOn,cfg.qs,cfg.prof,
-        cfg.aimKey,cfg.panicKey,cfg.menuKey);
+        cfg.aimKey,cfg.panicKey,cfg.menuKey,cfg.logLvl);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -168,7 +174,7 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"dmgon"))cfg.dmgOn=v;else if(!strcmp(k,"qs"))cfg.qs=v;
         else if(!strcmp(k,"prof"))cfg.prof=(int)v;
         else if(!strcmp(k,"ak"))cfg.aimKey=(int)v;else if(!strcmp(k,"pk"))cfg.panicKey=(int)v;
-        else if(!strcmp(k,"mk"))cfg.menuKey=(int)v;
+        else if(!strcmp(k,"mk"))cfg.menuKey=(int)v;else if(!strcmp(k,"log"))cfg.logLvl=(int)v;
     }
     fclose(f);Clamp();
 }
@@ -188,6 +194,7 @@ HANDLE gH=nullptr;DWORD gPid=0;uptr gBase=0,gSize=0,gCGC=0;
 HWND gGame=nullptr,gOver=nullptr,gMenu=nullptr;
 bool gReady=false,gPanic=false,gRayOk=false,gAngleOk=true;
 int gSw=1920,gSh=1080,gSpec=0;DWORD gSpecSeen=0;
+RECT gMon{0,0,1920,1080};
 uptr gLS=0;
 
 template<class T>T RD(uptr a){T v{};ReadProcessMemory(gH,(LPCVOID)a,&v,sizeof(T),nullptr);return v;}
@@ -197,6 +204,24 @@ inline bool VObj(uptr o){if(!Valid(o))return false;uptr vt=RD<uptr>(o);return vt
 
 struct Saved{uptr a;float v;};std::vector<Saved>gSaved;uptr gLastWep=0;
 void RestoreAll(){for(auto&s:gSaved)WR<float>(s.a,s.v);gSaved.clear();gLastWep=0;}
+
+LONG WINAPI CrashFilter(EXCEPTION_POINTERS*ep){
+    DWORD code=(ep&&ep->ExceptionRecord)?ep->ExceptionRecord->ExceptionCode:0;
+    Log(L_ERR,"Absturz 0x%08lX, Werte zurueck (%d)",code,(int)gSaved.size());
+    RestoreAll();
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void UpdateScreen(){
+    HMONITOR m=MonitorFromWindow(gGame?gGame:GetForegroundWindow(),MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi{};mi.cbSize=sizeof mi;
+    if(m&&GetMonitorInfoA(m,&mi))gMon=mi.rcMonitor;
+    else{gMon={0,0,GetSystemMetrics(SM_CXSCREEN),GetSystemMetrics(SM_CYSCREEN)};}
+    int w=gMon.right-gMon.left,h=gMon.bottom-gMon.top;
+    if(w<320||h<240)return;
+    gSw=w;gSh=h;
+    if(gOver)SetWindowPos(gOver,HWND_TOPMOST,gMon.left,gMon.top,w,h,SWP_NOACTIVATE|SWP_NOZORDER);
+}
 
 bool ResolveMod(){
     HANDLE s=CreateToolhelp32Snapshot(TH32CS_SNAPMODULE|TH32CS_SNAPMODULE32,gPid);
@@ -730,8 +755,14 @@ int RunProbe(){
             uptr lp=RD<uptr>(pm+O.PM_Local);
             sprintf_s(b,"%p",(void*)lp);PLine(f,"LocalPlayer",pm+O.PM_Local,b,Valid(lp));
             if(Valid(lp)){
+                uptr nm=RD<uptr>(lp+O.CP_Name);
+                sprintf_s(b,"%p",(void*)nm);PLine(f,"NamePtr",lp+O.CP_Name,b,Valid(nm));
                 uptr ctl=RD<uptr>(lp+O.CP_Ctl);
                 sprintf_s(b,"%p",(void*)ctl);PLine(f,"Controllable",lp+O.CP_Ctl,b,true);
+                if(VObj(ctl)){
+                    int vt=RD<int>(ctl+O.CE_Type);
+                    sprintf_s(b,"%d",vt);PLine(f,"VehType",ctl+O.CE_Type,b,vt>=0&&vt<600);
+                }
                 int kl=RD<int>(lp+O.CP_Kills);
                 sprintf_s(b,"%d",kl);PLine(f,"Kills",lp+O.CP_Kills,b,kl>=0&&kl<2000);
                 int spb=RD<BYTE>(lp+O.CP_Spawn);
@@ -753,6 +784,8 @@ int RunProbe(){
                         float yw=RD<float>(s+O.SE_Ang),pt=RD<float>(s+O.SE_Ang+4);
                         sprintf_s(b,"%.3f %.3f",yw,pt);
                         PLine(f,"Angles",s+O.SE_Ang,b,fabsf(yw)<3.2f&&fabsf(pt)<1.6f);
+                        uptr mt=RD<uptr>(s+O.SE_Mat);
+                        sprintf_s(b,"%p",(void*)mt);PLine(f,"Material",s+O.SE_Mat,b,Valid(mt));
                         uptr hc=RD<uptr>(s+O.SE_HP);
                         sprintf_s(b,"%p",(void*)hc);PLine(f,"HealthComp",s+O.SE_HP,b,Valid(hc));
                         if(Valid(hc)){
@@ -761,10 +794,10 @@ int RunProbe(){
                             PLine(f,"HP",hc+O.HC_HP,b,hp>=0.f&&hp<=100.f&&mx>0.f&&mx<=200.f);
                         }
                         for(int i=0;i<9;++i){
-                            char nm[16];sprintf_s(nm,"Bone%d",i);
+                            char nm2[16];sprintf_s(nm2,"Bone%d",i);
                             float d=Dst(tf,Bone(s,i));
                             sprintf_s(b,"%.2f m",d);
-                            PLine(f,nm,s+O.SE_Bones+i*64,b,(i==8)?(d>1.35f&&d<2.05f):(d<2.05f));
+                            PLine(f,nm2,s+O.SE_Bones+i*64,b,(i==8)?(d>1.35f&&d<2.05f):(d<2.05f));
                         }
                         uptr sw=RD<uptr>(s+O.SE_Wep);
                         sprintf_s(b,"%p",(void*)sw);PLine(f,"ActiveWeapon",s+O.SE_Wep,b,Valid(sw));
@@ -780,6 +813,9 @@ int RunProbe(){
                                 PLine(f,"Damage",wp+O.WE_DmgMin,b,dmn>0.5f&&dmn<300.f&&dmx>0.5f&&dmx<300.f);
                                 float zm=RD<float>(wp+O.WE_Zoom);
                                 sprintf_s(b,"%.3f",zm);PLine(f,"Zoom",wp+O.WE_Zoom,b,zm>=0.f&&zm<=1.f);
+                                int am=RD<int>(wp+O.WE_Ammo),amx=RD<int>(wp+O.WE_AmmoMax);
+                                sprintf_s(b,"%d / %d",am,amx);
+                                PLine(f,"Munition",wp+O.WE_Ammo,b,am>=0&&am<=999&&amx>=1&&amx<=999);
                                 uptr pd=RD<uptr>(wp+O.WE_Proj);
                                 sprintf_s(b,"%p",(void*)pd);PLine(f,"ProjData",wp+O.WE_Proj,b,Valid(pd));
                                 if(Valid(pd)){
@@ -849,6 +885,7 @@ void BuildRows(){
     gRows.push_back({"Warmup",&cfg.warmup,0});
     gRows.push_back({"Spectator-Auto",&cfg.specAuto,0});
     gRows.push_back({"Streamproof",&cfg.streamproof,0});
+    gRows.push_back({"Logstufe",&cfg.logLvl,12});
     gRows.push_back({"Fahrzeug-Aim",&cfg.vehAim,0});
     gRows.push_back({"Veh-FOV",&cfg.vehFov,1,5,90,5});
     gRows.push_back({"Veh-Drehrate",&cfg.vehRate,1,10,400,10});
@@ -895,6 +932,7 @@ void DrawMenu(HDC dc){
         else if(r.kind==8)sprintf_s(v,"< %s >",KeyName(cfg.aimKey));
         else if(r.kind==9)sprintf_s(v,"< %s >",KeyName(cfg.panicKey));
         else if(r.kind==10)sprintf_s(v,"< %s >",KeyName(cfg.menuKey));
+        else if(r.kind==12)sprintf_s(v,"< %s >",cfg.logLvl==0?"STILL":cfg.logLvl==1?"NORMAL":"ALLES");
         else if(r.kind==1)sprintf_s(v,"< %.2f >",*(float*)r.p);
         else if(r.kind>=2)sprintf_s(v,">");
         else sprintf_s(v,"%s",*(bool*)r.p?"AN":"AUS");
@@ -916,6 +954,7 @@ void ActIdx(int i){
     if(r.kind==9){CycleKey(&cfg.panicKey,kPanicKeys,5,1);return;}
     if(r.kind==10){CycleKey(&cfg.menuKey,kMenuKeys,5,1);return;}
     if(r.kind==11){RunProbe();return;}
+    if(r.kind==12){cfg.logLvl=(cfg.logLvl+1)%3;gLogLevel=cfg.logLvl;return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -927,6 +966,8 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
     switch(m){
     case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawMenu(dc);EndPaint(h,&ps);return 0;}
     case WM_LBUTTONDOWN:{int i=RowIndex(LOWORD(l),HIWORD(l));if(i>=0)ActIdx(i);InvalidateRect(h,nullptr,FALSE);return 0;}
+    case WM_CLOSE:{RestoreAll();Log(L_INFO,"Menue geschlossen, Werte zurueck");PostQuitMessage(0);return 0;}
+    case WM_ENDSESSION:{RestoreAll();return 0;}
     case WM_KEYDOWN:
         if(w==VK_UP)gSel=std::max(gSel-1,0);
         else if(w==VK_DOWN)gSel=std::min(gSel+1,(int)gRows.size()-1);
@@ -943,10 +984,20 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==9)CycleKey(&cfg.panicKey,kPanicKeys,5,d>0?1:-1);
             else if(r.kind==10)CycleKey(&cfg.menuKey,kMenuKeys,5,d>0?1:-1);
             else if(r.kind==11)RunProbe();
+            else if(r.kind==12){cfg.logLvl=(cfg.logLvl+(d>0?1:2))%3;gLogLevel=cfg.logLvl;}
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;}
         }
         InvalidateRect(h,nullptr,FALSE);return 0;
+    }
+    return DefWindowProc(h,m,w,l);
+}
+
+LRESULT CALLBACK OverProc(HWND h,UINT m,WPARAM w,LPARAM l){
+    switch(m){
+    case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawOverlay(dc);EndPaint(h,&ps);return 0;}
+    case WM_DISPLAYCHANGE:{UpdateScreen();return 0;}
+    case WM_ERASEBKGND:return 1;
     }
     return DefWindowProc(h,m,w,l);
 }
@@ -1014,9 +1065,11 @@ int main(int argc,char**argv){
         if(!strcmp(argv[i],"--check")){bool a=Attach();printf(a?"check ok  ray=%s  build=%08lX\n":"check FEHLER\n",gRayOk?"an":"aus",gBuild);return a?0:1;}
     }
     LoadCfg();
-    if(!Attach()){MessageBoxA(nullptr,"bf4.exe nicht gefunden.","BF4",MB_ICONERROR);return 1;}
     SetProcessDPIAware();
-    gSw=GetSystemMetrics(SM_CXSCREEN);gSh=GetSystemMetrics(SM_CYSCREEN);
+    if(!Attach()){MessageBoxA(nullptr,"bf4.exe nicht gefunden.","BF4",MB_ICONERROR);return 1;}
+    gLogLevel=cfg.logLvl;
+    SetUnhandledExceptionFilter(CrashFilter);
+    UpdateScreen();
     atexit(RestoreAll);
     SetConsoleCtrlHandler([](DWORD)->BOOL{RestoreAll();return FALSE;},TRUE);
     gSession=GetTickCount();
@@ -1024,7 +1077,7 @@ int main(int argc,char**argv){
     WNDCLASSA wo{};wo.lpfnWndProc=OverProc;wo.hInstance=GetModuleHandleA(nullptr);
     wo.lpszClassName="BFO";wo.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassA(&wo);
     gOver=CreateWindowExA(WS_EX_TOPMOST|WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW,
-        "BFO","",WS_POPUP,0,0,gSw,gSh,nullptr,nullptr,wo.hInstance,nullptr);
+        "BFO","",WS_POPUP,gMon.left,gMon.top,gSw,gSh,nullptr,nullptr,wo.hInstance,nullptr);
     SetLayeredWindowAttributes(gOver,RGB(0,0,0),0,LWA_COLORKEY);
     ShowWindow(gOver,SW_SHOW);
 
@@ -1038,10 +1091,11 @@ int main(int argc,char**argv){
     gReady=true;
     CreateThread(nullptr,0,AimThread,nullptr,0,nullptr);
 
-    bool lastM=false,lastP=false;
+    bool lastM=false,lastP=false;DWORD lastScr=0;
     MSG msg;
     for(;;){
         while(PeekMessage(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessage(&msg);}
+        if(GetTickCount()-lastScr>2000){lastScr=GetTickCount();UpdateScreen();}
         bool m=GetAsyncKeyState(cfg.menuKey)&0x8000;
         if(m&&!lastM)ShowWindow(gMenu,IsWindowVisible(gMenu)?SW_HIDE:SW_SHOW);
         lastM=m;
