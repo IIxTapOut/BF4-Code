@@ -1,59 +1,65 @@
 # Funktionsumfang
 
-Stand: erste Anlage. Alle Offsets geraten, nichts kompiliert, nichts getestet.
-Legende: VOLL / TEIL / STUB / FEHLT / TOT
+Stand: Block 4. Nichts kompiliert, nichts getestet.
+Legende: ENTWURF / GEBAUT / GETESTET / TOT
+
+`GEBAUT` = Code vollständig im Repo, nie kompiliert, nie gelaufen.
+Prozentwerte über 70 nur bei `GETESTET`.
 
 ## Lesend
 
 | Feature | Status | Umfang | Grenze |
 |---|---|---|---|
-| ESP Box, Distanz, HP-Balken | VOLL | max. 24 Ziele, Distanzfilter | keine Priorisierung |
-| Teamfilter | VOLL | ein/aus | – |
-| Spawnschutz-Filter | TEIL | Offset geraten | filtert evtl. nichts |
-| Welt-ESP Fahrzeuge | TEIL | Kasten um Fahrzeugkörper | kein Typ, keine HP |
-| Radar | VOLL | 90 px, fest 80 m, dreht mit Blick | keine Höhe |
-| Self-Info | TEIL | Aim-Modus, FOV, Smooth, HS-Rate, Spectator-Zähler | kein KPM |
-| Welt-Gedächtnis | TEIL | speichert Position und Verfall 8 s | wird noch nicht gezeichnet |
-| Spectator-Erkennung | VOLL | Zähler über Soldat-Null und Team 0 | keine Namen |
-| Sichtprüfung | STUB | Raycast-Code vorhanden | PhysicsWorld-Kette fehlt |
-| Ballistik Vorhalt | VOLL | iterativ, 4 Stufen, Cache | nur Soldatenwaffe |
-| Waffenklassifizierung | TEIL | über Mündungsgeschwindigkeit | MagSize-Offset geraten |
+| ESP Box, Distanz, HP-Balken | GEBAUT | max. 24 Ziele, Distanzfilter | keine Priorisierung |
+| Teamfilter | GEBAUT | ein/aus | – |
+| Spawnschutz-Filter | GEBAUT | Offset geraten | filtert evtl. nichts |
+| Welt-ESP Fahrzeuge | GEBAUT | Kasten um Fahrzeugkörper | kein Typ, keine HP |
+| Radar | GEBAUT | 90 px, fest 80 m, dreht mit Blick | keine Höhe |
+| Self-Info | GEBAUT | Aim-Modus, FOV, Smooth, HS-Rate, Spec-Zähler, VEH, Buildwarnung | kein KPM |
+| Welt-Gedächtnis | TEIL | speichert Position und Verfall 8 s | nur für Fahrzeug-Vorhalt genutzt |
+| Spectator-Erkennung | GEBAUT | Zähler über Soldat-Null und Team 0 | keine Namen |
+| Sichtprüfung | GEBAUT | Remote-Stub, Raycast | Funktionssignatur geraten |
+| Ballistik Vorhalt | GEBAUT | iterativ, 4 Stufen, Cache | nur Soldatenwaffe |
+| Waffenklassifizierung | GEBAUT | über Mündungsgeschwindigkeit | – |
+| Buildwache | GEBAUT | PE-Zeitstempel gegen Marke | keine Versionsnummer |
 
 ## Schreibend
 
 | Feature | Status | Umfang | Grenze |
 |---|---|---|---|
-| Winkel-Aim | VOLL | Blend, Slew 900°/s, Jitter | kein Fahrzeug |
-| Maus-Aim | VOLL | Fallback | ungetestet, nie automatisch aktiv |
-| No-Recoil | TEIL | zwei Floats, Faktor 0.25 | Adressen geraten |
-| No-Spread | TEIL | drei Floats, Faktor 0.55 | Adressen geraten |
-| Restore | VOLL | bei Wechsel, Panic, atexit, Ctrl-C | – |
+| Winkel-Aim | GEBAUT | Blend, Slew 900°/s, Jitter | – |
+| Maus-Aim | GEBAUT | Fallback | nie automatisch aktiv |
+| Fahrzeug-Aim | GEBAUT | Turm-Slew, Vorhalt, Fall, Plausibilität | CE-Offsets geraten |
+| No-Recoil | GEBAUT | zwei Floats, Faktor 0.25 | Adressen geraten |
+| No-Spread | GEBAUT | drei Floats, Faktor 0.55 | Adressen geraten |
+| Damage-Mod | GEBAUT | Min- und Maxschaden, Faktor 1.0–4.0 | Offsets geraten |
+| Quickscope | GEBAUT | Zoom auf Anschlag bei Rechtsklick | nur unter 300 m/s |
+| Restore | GEBAUT | bei Wechsel, Panic, atexit, Ctrl-C | – |
 
 ## Steuerung
 
 | Feature | Status | Umfang |
 |---|---|---|
-| Zielauswahl | VOLL | Scoring, Hysterese 0.65, Switch 200 ms, Post-Kill 300 ms |
-| Varianz | VOLL | FOV/Smooth-Streuung, Body-Bias, 3–7 % Aussetzer |
-| Feuer-Modi | VOLL | manuell, Tap, Auto mit Burst |
-| Panic | VOLL | Raste, Restore, Overlay-Aus |
-| Warmup | TOT | Zeitfenster berechnet, aber nicht angewendet |
-| Governor | TOT | rechnet, wird aber nicht an die Faktoren gebunden |
-| Profilsystem | FEHLT | nur ein Feld |
-| Damage-Mod | FEHLT | Feld vorhanden, Code fehlt |
-| Quickscope | FEHLT | – |
-| Fahrzeug-Aimbot | FEHLT | – |
-| Buildwatch, Selbstreparatur | FEHLT | – |
+| Zielauswahl | GEBAUT | Scoring, Hysterese 0.65, Switch 200 ms, Post-Kill 300 ms |
+| Varianz | GEBAUT | FOV/Smooth-Streuung, Body-Bias, 3–7 % Aussetzer |
+| Feuer-Modi | GEBAUT | manuell, Tap, Auto mit Burst |
+| Panic | GEBAUT | Raste, Restore, Overlay-Aus |
+| Warmup | GEBAUT | Kopfanteil auf 34 % gedeckelt, 10 min |
+| Governor | GEBAUT | koppelt Faktoren an HS-Rate |
+| Profilsystem | GEBAUT | drei Dateien, Umschalten mit Laden |
+| Druckstufen | GEBAUT | Sicher / Ausgewogen / Massiv als Bündel |
 
 ## Werkzeuge
 
 | Werkzeug | Status | Zweck |
 |---|---|---|
-| --selftest | VOLL | Rechenprüfung, 10 Tests |
-| --check | VOLL | Attach- und Pattern-Test |
-| --collect | VOLL | Dump aller Knoten mit Kandidatenklassifizierung |
-| Dump im Menü | VOLL | Einzelabzug des lokalen Soldaten |
-| Log mit Rotation | VOLL | 256 KB, eine Sicherung |
+| --selftest | GEBAUT | Rechenprüfung, 10 Tests |
+| --check | GEBAUT | Attach, Pattern, Raycast, Build |
+| --collect | GEBAUT | Dump aller Knoten mit Kandidatenklassifizierung |
+| Dump im Menü | GEBAUT | Einzelabzug des lokalen Soldaten |
+| Selbsttest im Menü | GEBAUT | schreibt bf_test.txt |
+| Build markieren | GEBAUT | setzt die Referenz für die Buildwache |
+| Log mit Rotation | GEBAUT | 256 KB, eine Sicherung |
 
 ## Allgemeine Hinweise
 
@@ -62,6 +68,7 @@ Legende: VOLL / TEIL / STUB / FEHLT / TOT
 - Bei aktiven Admins: Warmup abwarten, HS-Rate beobachten, Panic bereithalten.
 - Nie zwei Auffälligkeiten gleichzeitig: kein Rage, während Damage-Mod an ist.
 - Nach jedem Patch: --check. Rot heißt Offsets veraltet, nicht "kaputt".
+- Nach jedem Patch: Build markieren, sonst warnt die Wache dauerhaft.
 - Ein Absturz mit aktiven Writes hinterlässt veränderte Werte bis zum Respawn.
 
 ## Handlungsanweisungen
@@ -74,35 +81,40 @@ nur ESP zurückholen. Nicht sofort wieder Aimbot.
 **Kick durch PunkBuster:** Panic, Log prüfen, Spiel neu starten, --check.
 
 **Aimbot zielt daneben:** erst --selftest, dann --check, dann prüfen ob
-sensFactor oder Offsets. Bei Winkel-Pfad: auf Maus umschalten und testen.
+Offsets. Bei Winkel-Pfad: auf Maus umschalten und testen.
 
 **Alles rot im Verifier:** Pattern gebrochen. Neuen Dump erzeugen, nicht
 weiter mit alten Werten arbeiten.
+
+**Turm zielt rückwärts:** CE_Ang-Layout weicht ab. Fahrzeug-Aim aus, Dump
+mit Fahrzeug ziehen.
 
 ## Roadmap
 
 Reihenfolge nach bestätigten Entscheidungen: unauffällig vor stark,
 nur zwei Schreib-Features, möglichst wenig Handarbeit.
 
-1. Fehler beheben: Governor anbinden, Warmup anwenden, Maus-Fallback
-   aktivieren, tote Felder entfernen
-2. Pattern-Gerüst und Selbstreparatur (spart Patch-Arbeit)
-3. LOS verifizieren, dann Welt-Gedächtnis zeichnen
-4. Fahrzeug-Aimbot: Controllable, Waffenkette, Slew, Anker, FOV
-5. Fitts-Ausbau: Overshoot, Micro-Correction, Fatigue, winkelabhängige Reaktion
-6. Profilsystem mit EDC, Buildwatch
+1. Erster Build, dann --selftest, --check, --collect
+2. Offsets gegen Dump verifizieren, OFFSETS.md führen
+3. Menüüberlauf beheben
+4. Tote Felder entfernen: fireTap, fireAuto, panic, panicArmed, gVarBias, gSkip
+5. LOS nach Signaturbestätigung aktivieren
+6. Fitts-Ausbau: Overshoot, Micro-Correction, Fatigue, winkelabhängige Reaktion
 
 Nicht geplant: Audio, Power-Positionen, Counter-Matrix, Vehicle-Timer,
 Stationen, Anti-Aim, Ping-Proxy.
 
 ## Offene Fehler
 
-1. Governor wirkungslos (siehe oben)
-2. Warmup wirkungslos
-3. gAngleOk wird nie falsch, Fallback greift nie
-4. Tote Felder: ctx, dmg, muzzle, edc, prof
-5. Kein Fahrzeug-Aimbot
-6. Damage-Mod, Muzzle-Origin, Profile, Update, Buildwatch fehlen
+1. Nichts kompiliert, erster Build steht aus
+2. Alle Offsets unbestätigt
+3. Raycast-Signatur geraten, LOS unverifiziert
+4. CE_Ang und CE_HP unverifiziert
+5. WE_DmgMin, WE_DmgMax, WE_Zoom geraten
+6. Menü überläuft das Fenster: 39 Zeilen bei 620 px, letzte sechs unerreichbar
+7. gVarBias und gSkip werden berechnet, aber nirgends gelesen
+8. fireTap, fireAuto, panic, panicArmed sind tote Felder
+9. Buildmarke ist ein Zeitstempel, keine Versionsnummer
 
 ## Risiko-Kurzfassung
 
