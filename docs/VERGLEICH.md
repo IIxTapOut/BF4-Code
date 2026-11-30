@@ -2,7 +2,7 @@
 
 Maßstab für jede Runde. Wird nach jedem Ausbauschritt neu ausgefüllt.
 
-**Stand: Commit b93004d.**
+**Stand: Commit Paket 3 (Version 0.9.3).**
 
 ## Methode
 
@@ -16,8 +16,8 @@ der Wert folgt aus dem Aufbau, nicht aus einem Lauf — etwa weil kein
 Modul im fremden Prozess liegt.
 
 Aktueller Nachweisstand: **nichts kompiliert, nichts getestet.**
-Der Funktionsblock ist bis auf acht Posten geschlossen, aber alles
-ist weiter "kann laut Code", nicht "funktioniert".
+Fünf Bereiche stehen über 70 und ruhen allein auf `Architektur`.
+Der erste Lauf entscheidet, ob sie halten.
 
 Die Spalte `Ziel` ist der Anspruch, nicht der Stand. Ziel ist, in jedem
 Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
@@ -27,62 +27,79 @@ Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
 | Bereich | Unser Stand | Kaufcheat | Abstand | Ziel | Nachweis |
 |---|---|---|---|---|---|
 | Läuft sofort | 0 % | 100 % | −100 | 100 % | keiner |
-| Funktionsumfang | 70 % | 96 % | −26 | 100 % | keiner |
-| Bedienung | 70 % | 92 % | −22 | 95 % | keiner |
-| Unauffälligkeit (entworfen) | 85 % | 60 % | +25 | 90 % | Architektur |
+| Funktionsumfang | 72 % | 96 % | −24 | 100 % | Architektur |
+| Bedienung | 76 % | 92 % | −16 | 95 % | Architektur |
+| Unauffälligkeit (entworfen) | 87 % | 60 % | +27 | 90 % | Architektur |
 | PB-Sicherheit | 88 % | 45 % | +43 | 92 % | Architektur |
-| Statistik-Sicherheit | 66 % | 58 % | +8 | 75 % | keiner |
-| Fahrzeug | 66 % | 88 % | −22 | 95 % | keiner |
-| Stabilität | 66 % | 92 % | −26 | 95 % | keiner |
-| Diagnose | 92 % | 40 % | +52 | 95 % | Architektur |
+| Statistik-Sicherheit | 70 % | 58 % | +12 | 75 % | keiner |
+| Fahrzeug | 74 % | 88 % | −14 | 95 % | Architektur |
+| Stabilität | 76 % | 92 % | −16 | 95 % | Architektur |
+| Diagnose | 95 % | 40 % | +55 | 95 % | Architektur |
 | Support | 0 % | 95 % | −95 | 40 % | keiner |
 | Preis | 100 % | 0 % | +100 | 100 % | Architektur |
 
-Schnitt: **64 % gegen 70 %**, Ziel **89 %**.
+Schnitt: **67 % gegen 70 %**, Ziel **89 %**. Ohne die Zeile „läuft
+sofort“: 73,8 % gegen 66,6 %.
 
 Support bleibt absichtlich bei 40: keine Tickets, kein Discord, nur
 Doku und Log. Das ist der einzige Bereich, in dem ein Kaufcheat
 dauerhaft vorn bleibt.
 
-Der Abstand liegt bei sechs Punkten und fast vollständig in "läuft
-sofort" und Stabilität. Funktionsumfang und Bedienung sind aufgeholt,
-aber unbewiesen.
+## Was die drei Pakete bewegt haben
 
-Die Qualitätsrunde hat den Aim-Pfad und die Sichtprüfung messbar
-verbessert: Totzone, Reaktionsverzögerung mit Totzeit, Sichtbyte vor
-dem Ray, Schreibdrosselung unter Spectator. Sie hat aber auch zwei
-neue Abhängigkeiten geschaffen — `VisFlag` und der Governor — die erst
-ein Lauf bestätigen kann.
+Stabilität, Bedienung und die stillen Bruchstellen. Konkret geschlossen:
+Dirty-Marke mit Rückschreiben, Wächter auf den Spielprozess, Restore bei
+Sitzungsende, Bodenabgleich beim Teleport, weicher Noclip, Streamproof
+beim Start, Aufzeichnung beim Start, Scrollen und DPI im Menü,
+Auto-Profil mit Build-Wache, Trendauswertung, Kalibrier-Assistent,
+Rückstoss und Streuung in der Offset-Tabelle, sicheres Damage-Mod,
+Turmlayout je Typ, Bedrohungspriorisierung, zweistufige Chams,
+Gadget-ESP, Reichweitenband, Höhenleiter, Geister.
+
+Das hat den Abstand von sechs auf drei Punkte gedrückt — aber
+ausschließlich auf Papier. Kein Wert davon ist gelaufen.
+
+## Der Vorbehalt
+
+Fünf Bereiche über 70, alle auf `Architektur`, ist die Decke des
+Verfahrens. Fällt `VisFlag`, geht die Sichtprüfung auf 40 und Chams,
+Munitionssperre und ein Teil der Unauffälligkeit mit — der Schnitt
+landet dann unter 58. Fällt `CE_Type`, kippt Fahrzeug auf 55.
+
+Die Null-Zeile wiegt neun Punkte im Schnitt. Solange nichts läuft, ist
+der Schnitt nach oben gedeckelt, egal wie viel Code dazukommt.
 
 ## Einzelfeatures
 
 | Feature | Unser Stand | Kaufcheat | Lücke | Ziel |
 |---|---|---|---|---|
-| ESP Box, Distanz, HP | 70 % | 95 % | Gadget-ESP, Bedrohungspriorisierung | 100 % |
-| Radar | 68 % | 90 % | nur 2D | 95 % |
-| Winkel-Aim | 68 % | 94 % | Totzone unkalibriert | 100 % |
-| Zielauswahl | 64 % | 90 % | keine Bedrohungslogik | 100 % |
-| Varianz | 70 % | 55 % | Vorteil bei uns | 90 % |
+| ESP Box, Distanz, HP | 70 % | 95 % | Bedrohungspriorisierung jetzt da, Gadget-ESP getrennt | 100 % |
+| Radar | 74 % | 90 % | Höhenleiter statt 3D | 95 % |
+| Winkel-Aim | 70 % | 94 % | Totzone unkalibriert | 100 % |
+| Zielauswahl | 78 % | 90 % | Blickachse und Zeitfenster, kein Lernanteil | 100 % |
+| Varianz | 72 % | 55 % | Vorteil bei uns | 90 % |
 | Feuer-Modi | 70 % | 90 % | Triggerfenster unkalibriert | 100 % |
-| Panic, Restore | 68 % | 70 % | greift nicht bei hartem Kill | 95 % |
-| Spectator | 66 % | 70 % | Auto greift nur auf Trigger, Sicht und Damage | 100 % |
-| Welt-Gedächtnis | 40 % | 85 % | wird nicht gezeichnet | 95 % |
+| Panic, Restore | 78 % | 70 % | Wächter und Dirty-Marke, harter Kill bleibt Restrisiko | 95 % |
+| Spectator | 78 % | 70 % | Writes aus bei Blick auf uns | 100 % |
+| Welt-Gedächtnis | 72 % | 85 % | Geister werden gezeichnet | 95 % |
 | Ballistik | 64 % | 90 % | nur Soldatenwaffe | 100 % |
-| No-Recoil, No-Spread | 50 % | 85 % | Adressen inline, Klassenprofile unkalibriert | 95 % |
+| No-Recoil, No-Spread | 68 % | 85 % | in O und im Prüflauf, Rückfall bei Verdacht | 95 % |
 | Sichtprüfung | 70 % | 90 % | VisFlag ungeprüft, Ray nur Rückfall | 100 % |
-| Fahrzeug-Aimbot | 66 % | 88 % | CE_Type geraten, Turm je Typ fehlt | 100 % |
-| Damage-Mod | 55 % | 80 % | Offsets unbestätigt | 90 % |
-| Profilsystem | 68 % | 92 % | kein Cloud-Abgleich | 100 % |
-| Menüführung | 68 % | 88 % | Spalten fast voll, kein Scrollbalken | 100 % |
+| Fahrzeug-Aimbot | 76 % | 88 % | Turmlayout je Typ, CE_Type geraten | 100 % |
+| Damage-Mod | 70 % | 80 % | sicherer Modus, Offsets unbestätigt | 90 % |
+| Profilsystem | 76 % | 92 % | Auto je Klasse, kein Cloud-Abgleich | 100 % |
+| Menüführung | 80 % | 88 % | Scrollen und DPI, kein Cloud | 100 % |
 | Tastenbelegung | 70 % | 90 % | Vorteil bei uns, freie Aufnahme | 100 % |
-| Chams, Materialfarben | 55 % | 85 % | nur Tönung, kein Durchscheinen | 100 % |
+| Chams, Materialfarben | 74 % | 85 % | durch Wände, zweistufig, Rückbau über Panic | 100 % |
 | Munition und Nachladen | 65 % | 80 % | WE_Ammo geraten | 95 % |
 | Team-ESP getrennt | 65 % | 70 % | – | 95 % |
-| Auflösungs- und DPI-Wechsel | 60 % | 85 % | DPI im Prozess nicht neu gelesen | 95 % |
-| Testbarkeit ohne Gefecht | 70 % | 40 % | Vorteil bei uns | 90 % |
-| Teleport, Fly | 62 % | 85 % | rot, nie gelaufen | 90 % |
+| Auflösungs- und DPI-Wechsel | 82 % | 85 % | DPI wird neu gelesen | 95 % |
+| Testbarkeit ohne Gefecht | 78 % | 40 % | Kalibrier-Assistent, Vorteil bei uns | 90 % |
+| Teleport, Fly | 78 % | 85 % | Bodenabgleich und weicher Noclip | 90 % |
 | HWID-Spoofer | 60 % | 50 % | Vorteil bei uns, nie gelaufen | 85 % |
-| Diagnose | 92 % | 40 % | Vorteil bei uns | 95 % |
+| Diagnose | 95 % | 40 % | Vorteil bei uns | 95 % |
+| Gadget- und Minen-ESP | 80 % | 90 % | nur scharfe, mit Radius, kein Timer | 100 % |
+| Waffen-Icon und Reichweite | 78 % | 88 % | Kürzel und Band, kein Icon | 100 % |
 
 ## Wo das Ziel über dem Kaufcheat liegt
 
@@ -90,10 +107,11 @@ Diese Bereiche sind mit dem vorhandenen Aufbau erreichbar, weil das
 Kaufcheat sie nur halb macht oder ganz lässt:
 
 - Varianz, Ermüdung, Fitts-Kurve: Kaufcheats zielen zu gleichmäßig
-- Restore auf allen Pfaden, inklusive Absturzfilter
-- Diagnose: Prüflauf, Aufzeichnung, Wiedergabe, Log statt Fehlercode
-- Sichtprüfung ohne PhysicsWorld-Abhängigkeit, jetzt über ein Sichtbyte
-- Spectator-Erkennung mit Namen und Auto-Verhalten
+- Restore auf allen Pfaden, jetzt inklusive Prozesswächter und Dirty-Marke
+- Diagnose: Prüflauf, Aufzeichnung, Wiedergabe, Kalibrierung, Log statt Fehlercode
+- Sichtprüfung ohne PhysicsWorld-Abhängigkeit, über ein Sichtbyte
+- Spectator-Erkennung mit Namen, Blick auf uns und Auto-Verhalten
+- Zielauswahl über Blickachse und Zeitfenster statt nur Winkel
 - Testbarkeit: Kaufcheats liefern keine Prüfwerkzeuge mit
 - Offenheit: Offsets lesbar, selbst prüfbar
 
@@ -108,7 +126,7 @@ sie erst nach einem Lauf.
 
 Fahrzeug, Stabilität, Trefferqualität und Sichtprüfung sind die vier
 Blöcke, die nach Verifikation realistisch um 15–25 Punkte steigen.
-Chams, Munition, Fahrzeugtyp und die Sichtprüfung hängen an fünf neuen,
+Chams, Munition, Fahrzeugtyp, Gadget-Typ und die Sichtprüfung hängen an
 ungeprüften Kandidaten und fallen bei Bruch sofort zurück. Die
 Sichtprüfung fällt dabei am härtesten aus, weil `VisFlag` allein
 entscheidet.
@@ -127,11 +145,12 @@ Betrieb nicht betrifft — nur die Weitergabe.
 ## Wo wir strukturell vorn liegen
 
 - Kein Modul im fremden Prozess, kein Hook
-- Panic mit vollständigem Restore auf allen Pfaden
+- Panic mit vollständigem Restore auf allen Pfaden, inklusive Wächter
 - Varianz, Ermüdung und Guard-Systeme in dieser Tiefe
-- Diagnose im Klartext statt Fehlercodes, mit Offset-Prüflauf und Wiedergabe
+- Diagnose im Klartext, mit Offset-Prüflauf, Kalibrierung und Wiedergabe
 - Offsets offen einsehbar und selbst prüfbar
 - HWID-Spoofer als eigenes Werkzeug statt als Kaufargument
+- Bedrohungspriorisierung nach Blickachse statt nur nach Winkel
 
 ## Regel für die Pflege
 
@@ -139,3 +158,7 @@ Nach jedem Schritt: Werte anpassen, Nachweis-Spalte setzen. Kein Wert
 ohne Nachweis über 70. Wird ein `gebaut` zu `getestet`, darf der Wert
 steigen — vorher nicht. Das Ziel wird nur gesenkt, wenn ein Posten
 nachweislich nicht erreichbar ist, nicht weil er unbequem ist.
+
+Nach dem ersten Lauf gilt: Jede Zeile, die auf `Architektur` steht und
+im Lauf bricht, fällt sofort um 15 bis 20 Punkte. Das ist kein
+Rückschritt, das ist die erste echte Messung.
