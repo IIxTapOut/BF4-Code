@@ -63,7 +63,6 @@ void Log(int l,const char*fmt,...){
 struct Cfg{
     bool esp=true,radar=true,self=true,team=true,aim=true,vis=false,spawnF=true,skipVeh=false;
     bool worldEsp=false,spot=false,hitSnd=false,specAuto=true,warmup=true,streamproof=false;
-    bool fireTap=false,fireAuto=false,panic=false,panicArmed=true;
     bool writeAuto=true,recOn=true,sprOn=true,muzzle=true;
     bool vehAim=false,vehInf=true;
     bool dmgOn=false,qs=false;
@@ -372,12 +371,12 @@ void AgeMem(){
 // ---------------- Ziel ----------------
 struct Cand{uptr cp,sol;V3 pos;float ang,dist,score;bool vis;};
 Cand gC[32];uptr gLocked=0;DWORD gSwitch=0,gKill=0;
-int gEngage=0;bool gSkip=false;float gVarFov=1.f,gVarSm=1.f;int gVarBias=0,gVarNoAim=5;
+int gEngage=0;bool gSkip=false;float gVarFov=1.f,gVarSm=1.f;int gVarNoAim=5;
 struct Hum{uptr t=0;DWORD acq=0;int bone=8;};Hum gHum;
 
 void RollVar(){
     gVarFov=0.88f+Rnd()*0.25f;gVarSm=0.9f+Rnd()*0.3f;
-    gVarBias=(int)(Rnd()*12);gVarNoAim=3+(int)(Rnd()*5);
+    gVarNoAim=3+(int)(Rnd()*5);
     gSkip=Rnd()*100<gVarNoAim;
 }
 int PickBone(){
@@ -700,6 +699,7 @@ int RunSelfTest(FILE*o){
 // ---------------- Menue ----------------
 struct Row{const char*lbl;int kind;void*p;float lo,hi,st;};
 std::vector<Row>gRows;int gSel=0;
+constexpr int kColRows=20;
 void BuildRows(){
     gRows.clear();
     gRows.push_back({"ESP",&cfg.esp,0});
@@ -742,6 +742,11 @@ void BuildRows(){
     gRows.push_back({"Dump jetzt",&cfg.ctx,3});
     gRows.push_back({"Selbsttest",&cfg.aimKey,4});
 }
+int RowIndex(int x,int y){
+    int line=(y-30+2)/18;if(line<0||line>=kColRows)return -1;
+    int i=(x<250?0:1)*kColRows+line;
+    return i<(int)gRows.size()?i:-1;
+}
 void DrawMenu(HDC dc){
     RECT rc;GetClientRect(gMenu,&rc);
     HBRUSH bg=CreateSolidBrush(RGB(24,26,28));FillRect(dc,&rc,bg);DeleteObject(bg);
@@ -749,11 +754,12 @@ void DrawMenu(HDC dc){
     SetTextColor(dc,RGB(150,210,240));
     char hd[64];sprintf_s(hd,"BF4  Profil %d  Druck %s",cfg.prof+1,EdcName(cfg.edc));
     TextOutA(dc,14,8,hd,(int)strlen(hd));
-    int y=30;
     for(int i=0;i<(int)gRows.size();++i){
-        Row&r=gRows[i];if(i==gSel){RECT s{6,y-2,rc.right-6,y+15};
+        Row&r=gRows[i];int col=i/kColRows,line=i%kColRows;
+        int x=14+col*250,y=30+line*18;
+        if(i==gSel){RECT s{x-8,y-2,x+224,y+15};
             HBRUSH b=CreateSolidBrush(RGB(50,70,85));FillRect(dc,&s,b);DeleteObject(b);}
-        SetTextColor(dc,RGB(225,225,225));TextOutA(dc,14,y,r.lbl,(int)strlen(r.lbl));
+        SetTextColor(dc,RGB(225,225,225));TextOutA(dc,x,y,r.lbl,(int)strlen(r.lbl));
         char v[32]{};
         if(r.p==&cfg.aimMode)sprintf_s(v,"< %s >",cfg.aimMode==0?"AUS":cfg.aimMode==1?"KOPF":"MIX");
         else if(r.p==&cfg.writeMode)sprintf_s(v,"< %s >",cfg.writeMode?(gAngleOk?"WINKEL":"MAUS(F)"):"MAUS");
@@ -763,14 +769,13 @@ void DrawMenu(HDC dc){
         else if(r.kind==1)sprintf_s(v,"< %.2f >",*(float*)r.p);
         else if(r.kind>=2)sprintf_s(v,">");
         else sprintf_s(v,"%s",*(bool*)r.p?"AN":"AUS");
-        SetTextColor(dc,RGB(120,220,150));TextOutA(dc,rc.right-100,y,v,(int)strlen(v));
-        y+=18;
+        SetTextColor(dc,RGB(120,220,150));TextOutA(dc,x+150,y,v,(int)strlen(v));
     }
     SetTextColor(dc,RGB(140,140,140));
     TextOutA(dc,14,rc.bottom-22,"Pfeile waehlen/aendern, Enter umschalten",40);
 }
-void Act(int y){
-    int i=(y-30+2)/18;if(i<0||i>=(int)gRows.size())return;
+void ActIdx(int i){
+    if(i<0||i>=(int)gRows.size())return;
     gSel=i;Row&r=gRows[i];
     if(r.kind==2){SaveCfg();return;}
     if(r.kind==3){Ctx c;if(Fetch(c)){FILE*f=nullptr;if(!fopen_s(&f,"bf_dump.txt","w")){DumpNode(f,"Live",c.ls,0x400);fclose(f);}}return;}
@@ -785,20 +790,14 @@ void Act(int y){
     bool*b=(bool*)r.p;*b=!*b;
     if(r.p==&cfg.streamproof)SetWindowDisplayAffinity(gOver,cfg.streamproof?WDA_EXCLUDEFROMCAPTURE:WDA_NONE);
 }
-
-// ---------------- Fenster ----------------
-LRESULT CALLBACK OverProc(HWND h,UINT m,WPARAM w,LPARAM l){
-    if(m==WM_PAINT){PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawOverlay(dc);EndPaint(h,&ps);return 0;}
-    return DefWindowProc(h,m,w,l);
-}
 LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
     switch(m){
     case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawMenu(dc);EndPaint(h,&ps);return 0;}
-    case WM_LBUTTONDOWN:Act(HIWORD(l));InvalidateRect(h,nullptr,FALSE);return 0;
+    case WM_LBUTTONDOWN:{int i=RowIndex(LOWORD(l),HIWORD(l));if(i>=0)ActIdx(i);InvalidateRect(h,nullptr,FALSE);return 0;}
     case WM_KEYDOWN:
         if(w==VK_UP)gSel=std::max(gSel-1,0);
         else if(w==VK_DOWN)gSel=std::min(gSel+1,(int)gRows.size()-1);
-        else if(w==VK_RETURN)Act(30+gSel*18);
+        else if(w==VK_RETURN)ActIdx(gSel);
         else if(w==VK_LEFT||w==VK_RIGHT){
             Row&r=gRows[gSel];float d=(w==VK_RIGHT)?1.f:-1.f;
             if(r.p==&cfg.aimMode)cfg.aimMode=(cfg.aimMode+(d>0?1:2))%3;
@@ -837,6 +836,7 @@ DWORD WINAPI AimThread(LPVOID){
         if(!t){if(gFire.held)ReleaseF();continue;}
         if(!gEngage){RollVar();gHum.bone=PickBone();}
         ++gEngage;
+        if(gSkip){if(gFire.held)ReleaseF();continue;}
         if(GetTickCount()-gHum.acq<(DWORD)cfg.react)continue;
 
         Ball b=ResolveBall(c.ls);
@@ -894,7 +894,7 @@ int main(int argc,char**argv){
     wm.hCursor=LoadCursor(nullptr,IDC_ARROW);wm.hbrBackground=CreateSolidBrush(RGB(24,26,28));
     RegisterClassA(&wm);
     gMenu=CreateWindowExA(WS_EX_TOPMOST,"BFM","BF4",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU,
-        60,60,380,620,nullptr,nullptr,wm.hInstance,nullptr);
+        60,60,540,440,nullptr,nullptr,wm.hInstance,nullptr);
     BuildRows();ShowWindow(gMenu,SW_SHOW);
 
     gReady=true;
