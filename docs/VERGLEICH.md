@@ -14,7 +14,8 @@ der Wert folgt aus dem Aufbau, nicht aus einem Lauf — etwa weil kein
 Modul im fremden Prozess liegt.
 
 Aktueller Nachweisstand: **nichts kompiliert, nichts getestet.**
-Alle Werte unten sind "kann laut Code", nicht "funktioniert".
+Der Funktionsblock ist bis auf sieben Posten geschlossen, aber alles
+ist weiter "kann laut Code", nicht "funktioniert".
 
 Die Spalte `Ziel` ist der Anspruch, nicht der Stand. Ziel ist, in jedem
 Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
@@ -24,59 +25,65 @@ Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
 | Bereich | Unser Stand | Kaufcheat | Abstand | Ziel | Nachweis |
 |---|---|---|---|---|---|
 | Läuft sofort | 0 % | 100 % | −100 | 100 % | keiner |
-| Funktionsumfang | 62 % | 96 % | −34 | 100 % | keiner |
-| Bedienung | 60 % | 92 % | −32 | 95 % | keiner |
+| Funktionsumfang | 70 % | 96 % | −26 | 100 % | keiner |
+| Bedienung | 70 % | 92 % | −22 | 95 % | keiner |
 | Unauffälligkeit (entworfen) | 88 % | 60 % | +28 | 90 % | Architektur |
 | PB-Sicherheit | 92 % | 45 % | +47 | 92 % | Architektur |
-| Statistik-Sicherheit | 55 % | 58 % | −3 | 75 % | keiner |
-| Fahrzeug | 45 % | 88 % | −43 | 95 % | keiner |
-| Stabilität | 25 % | 92 % | −67 | 95 % | keiner |
-| Diagnose | 88 % | 40 % | +48 | 95 % | Architektur |
+| Statistik-Sicherheit | 68 % | 58 % | +10 | 75 % | keiner |
+| Fahrzeug | 68 % | 88 % | −20 | 95 % | keiner |
+| Stabilität | 65 % | 92 % | −27 | 95 % | keiner |
+| Diagnose | 92 % | 40 % | +52 | 95 % | Architektur |
 | Support | 0 % | 95 % | −95 | 40 % | keiner |
 | Preis | 100 % | 0 % | +100 | 100 % | Architektur |
 
-Schnitt: **57 % gegen 70 %**, Ziel **87 %**.
+Schnitt: **65 % gegen 70 %**, Ziel **89 %**.
 
 Support bleibt absichtlich bei 40: keine Tickets, kein Discord, nur
 Doku und Log. Das ist der einzige Bereich, in dem ein Kaufcheat
 dauerhaft vorn bleibt.
 
+Der Abstand zum Kaufcheat liegt nur noch im Schnitt bei fünf Punkten —
+und zwar fast vollständig im Bereich "läuft sofort" und Stabilität.
+Funktionsumfang und Bedienung sind aufgeholt, aber unbewiesen.
+
 ## Einzelfeatures
 
 | Feature | Unser Stand | Kaufcheat | Lücke | Ziel |
 |---|---|---|---|---|
-| ESP Box, Distanz, HP | 55 % | 95 % | keine Namen, kein Skelett, keine Stile | 100 % |
-| Radar | 45 % | 90 % | keine Höhe, keine Reichweite, keine Fahrzeuge | 95 % |
-| Winkel-Aim | 60 % | 94 % | Frame-Timing, Muzzle-Origin, kein Triggerbot | 100 % |
-| Zielauswahl | 65 % | 90 % | keine Bedrohungslogik | 100 % |
-| Varianz | 65 % | 55 % | Vorteil bei uns | 90 % |
-| Feuer-Modi | 45 % | 90 % | kein Triggerbot, kein Fire-Delay | 100 % |
-| Panic, Restore | 80 % | 70 % | greift nicht bei Absturz | 95 % |
-| Spectator | 60 % | 70 % | keine Namen, kein Auto-Suspend | 100 % |
-| Welt-Gedächtnis | 35 % | 85 % | wird nicht gezeichnet | 95 % |
-| Ballistik | 55 % | 90 % | nur Soldatenwaffe | 100 % |
-| No-Recoil, No-Spread | 40 % | 85 % | Adressen inline, kein Klassenprofil | 95 % |
-| Sichtprüfung | 25 % | 90 % | PhysicsWorld fehlt | 100 % |
-| Fahrzeug-Aimbot | 45 % | 88 % | kein Flug, kein Heli, kein Boot | 100 % |
-| Damage-Mod | 50 % | 80 % | Offsets unbestätigt | 90 % |
-| Profilsystem | 55 % | 92 % | kein Export, keine Cloud | 100 % |
-| Menüführung | 55 % | 88 % | starres Raster, keine Suche | 100 % |
-| Tastenbelegung | 65 % | 90 % | nur feste Listen | 100 % |
-| Chams, Materialfarben | 0 % | 85 % | fehlt komplett | 100 % |
-| Munition und Nachladen | 0 % | 80 % | feuert auf leere Kammer | 95 % |
-| Team-ESP getrennt | 0 % | 70 % | Teammitglieder werden gefiltert | 95 % |
-| Auflösungs- und DPI-Wechsel | 0 % | 85 % | bricht Overlay und W2S | 95 % |
-| Testbarkeit ohne Gefecht | 10 % | 40 % | nur zehn Rechenprüfungen | 90 % |
-| Diagnose | 88 % | 40 % | Vorteil bei uns | 95 % |
+| ESP Box, Distanz, HP | 70 % | 95 % | Gadget-ESP, Bedrohungspriorisierung | 100 % |
+| Radar | 70 % | 90 % | nur 2D | 95 % |
+| Winkel-Aim | 68 % | 94 % | Overshoot-Tuning ungetestet | 100 % |
+| Zielauswahl | 62 % | 90 % | keine Bedrohungslogik | 100 % |
+| Varianz | 70 % | 55 % | Vorteil bei uns | 90 % |
+| Feuer-Modi | 70 % | 90 % | Triggerfenster unkalibriert | 100 % |
+| Panic, Restore | 68 % | 70 % | greift nicht bei hartem Kill | 95 % |
+| Spectator | 68 % | 70 % | Namen nur bei lesbarem Zeiger | 100 % |
+| Welt-Gedächtnis | 40 % | 85 % | wird nicht gezeichnet | 95 % |
+| Ballistik | 62 % | 90 % | nur Soldatenwaffe, Raketenvorhalt roh | 100 % |
+| No-Recoil, No-Spread | 50 % | 85 % | Adressen inline, Klassenprofile unkalibriert | 95 % |
+| Sichtprüfung | 65 % | 90 % | Signatur geraten | 100 % |
+| Fahrzeug-Aimbot | 65 % | 88 % | CE_Type geraten, Turm je Typ fehlt | 100 % |
+| Damage-Mod | 55 % | 80 % | Offsets unbestätigt | 90 % |
+| Profilsystem | 68 % | 92 % | kein Cloud-Abgleich | 100 % |
+| Menüführung | 68 % | 88 % | Spaltenüberlauf in AIM und SYSTEM | 100 % |
+| Tastenbelegung | 70 % | 90 % | Vorteil bei uns, freie Aufnahme | 100 % |
+| Chams, Materialfarben | 65 % | 85 % | Farbpfad pro Frame | 100 % |
+| Munition und Nachladen | 65 % | 80 % | WE_Ammo geraten | 95 % |
+| Team-ESP getrennt | 65 % | 70 % | – | 95 % |
+| Auflösungs- und DPI-Wechsel | 60 % | 85 % | DPI im Prozess nicht neu gelesen | 95 % |
+| Testbarkeit ohne Gefecht | 70 % | 40 % | Vorteil bei uns | 90 % |
+| Teleport, Fly | 60 % | 85 % | rot, nie gelaufen | 90 % |
+| HWID-Spoofer | 60 % | 50 % | Vorteil bei uns, nie gelaufen | 85 % |
+| Diagnose | 92 % | 40 % | Vorteil bei uns | 95 % |
 
 ## Wo das Ziel über dem Kaufcheat liegt
 
 Diese Bereiche sind mit dem vorhandenen Aufbau erreichbar, weil das
 Kaufcheat sie nur halb macht oder ganz lässt:
 
-- Varianz und Aussetzer: Kaufcheats zielen zu gleichmäßig
-- Restore auf allen Pfaden, inklusive Absturz
-- Diagnose: Prüflauf und Log statt Fehlercode
+- Varianz, Ermüdung, Fitts-Kurve: Kaufcheats zielen zu gleichmäßig
+- Restore auf allen Pfaden, inklusive Absturzfilter
+- Diagnose: Prüflauf, Aufzeichnung, Wiedergabe, Log statt Fehlercode
 - Sichtprüfung ohne PhysicsWorld-Abhängigkeit
 - Spectator-Erkennung mit Namen und Auto-Suspend
 - Testbarkeit: Kaufcheats liefern keine Prüfwerkzeuge mit
@@ -86,13 +93,15 @@ Kaufcheat sie nur halb macht oder ganz lässt:
 
 Funktionsumfang und Bedienung. Dort ist das Kaufcheat stark, und der
 Vorsprung entsteht nur über Tiefe in Einzelfunktionen, nicht über
-schiere Menge.
+schiere Menge. Beide Bereiche stehen bei uns auf 70 und damit am
+Nachweisdach — steigen dürfen sie erst nach einem Lauf.
 
 ## Was sich mit den Offsets verschiebt
 
 Fahrzeug, Stabilität, Trefferqualität und Sichtprüfung sind die vier
 Blöcke, die nach Verifikation realistisch um 15–25 Punkte steigen.
-Die eingebaute Unauffälligkeit wird erst dann wirksam.
+Chams, Munition und Fahrzeugtyp hängen an vier neuen, ungeprüften
+Kandidaten und fallen bei Bruch sofort zurück.
 
 ## Was sich nie verschiebt
 
@@ -109,9 +118,10 @@ Betrieb nicht betrifft — nur die Weitergabe.
 
 - Kein Modul im fremden Prozess, kein Hook
 - Panic mit vollständigem Restore auf allen Pfaden
-- Varianz und Guard-Systeme in dieser Tiefe
-- Diagnose im Klartext statt Fehlercodes, jetzt mit Offset-Prüflauf
+- Varianz, Ermüdung und Guard-Systeme in dieser Tiefe
+- Diagnose im Klartext statt Fehlercodes, mit Offset-Prüflauf und Wiedergabe
 - Offsets offen einsehbar und selbst prüfbar
+- HWID-Spoofer als eigenes Werkzeug statt als Kaufargument
 
 ## Regel für die Pflege
 
