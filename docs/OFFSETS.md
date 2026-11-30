@@ -1,6 +1,6 @@
 # Offsets
 
-Alle Werte sind Kandidaten. Keiner ist bestätigt. Stand: Block 7.
+Alle Werte sind Kandidaten. Keiner ist bestätigt. Stand: Bündel F.
 Legende: ENTWURF / GEBAUT / GETESTET / TOT
 
 Ein Offset wird erst `GETESTET`, wenn der Prüflauf ihn mit `ok` meldet
@@ -11,7 +11,7 @@ einfach stehen gelassen.
 ## Ablauf
 
 1. Im Gefecht, Waffe in der Hand, Fahrzeug einmal besteigen.
-2. `bf4.exe --probe` starten oder Menüzeile 37 drücken.
+2. `bf4.exe --probe` starten oder die Prüflauf-Zeile im Menü drücken.
 3. `bf_probe.txt` öffnen. Jede Zeile mit `VERDACHT` ist ein Kandidat.
 4. `bf4.exe --collect` hinterher, `bf_dump.txt` gegen die Verdachtszeilen
    halten. Prüfbereich aus der Tabelle unten mit dem Ist-Wert vergleichen.
@@ -33,6 +33,7 @@ nicht, er zeigt nur, wo man zuerst hinschaut.
 | Controllable | LP+0x580 | – | ohne Prüfung, darf 0 sein | ENTWURF |
 | Kills | LP+0x1A0 | – | 0–1999 | ENTWURF |
 | Spawn | LP+0x1B4 | – | 0 oder 1 | ENTWURF |
+| Name | LP+0x1D0 | – | Zeiger gültig, danach druckbarer Text | ENTWURF |
 | SoldierPtr | LP+0x58 | – | Zeiger gültig | ENTWURF |
 | Team | SP+0x13CC | – | 0–4 | ENTWURF |
 | Soldier | SP+0xBC8 | – | Zeiger gültig | ENTWURF |
@@ -42,6 +43,7 @@ nicht, er zeigt nur, wo man zuerst hinschaut.
 | HealthComp | S+0x140 | – | Zeiger gültig | ENTWURF |
 | HP / MaxHP | HC+0x20 / 0x24 | – | 0–100 / 0–200 | ENTWURF |
 | Bones | S+0x2B0, Schritt 64 | – | Kopf 1.35–2.05 m, Rest < 2.05 m | ENTWURF |
+| Material | S+0x4A0 | – | Zeiger gültig, Farbe 0–0xFFFFFFFF | ENTWURF |
 | ActiveWeapon | S+0x578 | – | Zeiger gültig | ENTWURF |
 | Muzzle | SW+0x510 | – | Betrag > 100, Abstand < 3 m | ENTWURF |
 | Weapon | SW+0x38 | – | Zeiger gültig | ENTWURF |
@@ -51,9 +53,11 @@ nicht, er zeigt nur, wo man zuerst hinschaut.
 | Ballistik | PD+0x120 / 0x124 | – | 30–3000 m/s, g 5–20 | ENTWURF |
 | Recoil | W+0x2B0 / 0x2B4 | – | 0.001–50, nicht vom Prüflauf geprüft | ENTWURF |
 | Spread | W+0x2C0 / 0x2C4 / 0x2C8 | – | 0.001–50, nicht vom Prüflauf geprüft | ENTWURF |
+| Munition | W+0x2E0 / 0x2E4 | – | 1–2000, Max ≥ Ist | ENTWURF |
 | Fahrzeug Transform | CTL+0x60 | – | Betrag 100–20000 | ENTWURF |
 | Fahrzeug HP | CTL+0x140 | – | 0–100 | ENTWURF |
 | Fahrzeug Turm | CTL+0x0A0 / 0x0A4 | – | Yaw < 3.4, Pitch < 1.7 | ENTWURF |
+| Fahrzeugtyp | CTL+0x1C0 | – | 0–64, ändert sich beim Wechsel | ENTWURF |
 
 ## Bekannte Lücken
 
@@ -64,3 +68,7 @@ nicht, er zeigt nur, wo man zuerst hinschaut.
   besetztem Fahrzeug.
 - `Controllable` wird absichtlich ohne Prüfung gemeldet: der Zeiger ist
   bei Infanterie null und das ist korrekt.
+- `Name`, `Material`, `Munition` und `Fahrzeugtyp` sind in Bündel B, D und E
+  dazugekommen und noch nie gegen einen Dump gehalten. Sie tragen
+  Namen-ESP, Chams, Munitionssperre und Fahrzeug-ESP — fällt einer, fällt
+  die Funktion sichtbar aus, nicht leise.
