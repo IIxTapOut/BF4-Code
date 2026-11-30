@@ -12,9 +12,11 @@ $p = [regex]::Split($src, "(?m)^===== FILE: (.+?) =====\r?\n")
 for ($i = 1; $i -lt $p.Count; $i += 2) {
     $name = $p[$i].Trim(); $body = $p[$i + 1]
 
-    $cut = $body.IndexOf("`n````")
-    if ($cut -ge 0) { $body = $body.Substring(0, $cut + 1) }
-    $body = ($body -split "`r?`n" | Where-Object { $_ -notmatch '^```+$' }) -join "`n"
+    if ($name -match '\.(cpp|h|hpp)$') {
+        $cut = $body.IndexOf("`n````")
+        if ($cut -ge 0) { $body = $body.Substring(0, $cut + 1) }
+        $body = ($body -split "`r?`n" | Where-Object { $_ -notmatch '^```+$' }) -join "`n"
+    }
 
     $full = Join-Path "src" $name
     New-Item -ItemType Directory -Force (Split-Path $full) | Out-Null
