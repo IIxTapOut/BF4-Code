@@ -1,6 +1,6 @@
 # Offsets
 
-Alle Werte sind Kandidaten. Keiner ist bestätigt. Stand: Commit 4d280dd.
+Alle Werte sind Kandidaten. Keiner ist bestätigt. **Stand: Commit b93004d.**
 Legende: ENTWURF / GEBAUT / GETESTET / TOT
 
 Ein Offset wird erst `GETESTET`, wenn der Prüflauf ihn mit `ok` meldet
