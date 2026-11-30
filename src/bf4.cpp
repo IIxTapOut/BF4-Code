@@ -1384,7 +1384,7 @@ constexpr int kColRows=22;
 constexpr int kGroups=5;
 const char*kGroupName[kGroups]={"ANZEIGE","AIM","WAFFE","FAHRZEUG","SYSTEM"};
 
-void Add(const char*l,int k,void*p,int g,float lo=0,float hi=0,float st=0){
+void Add(const char*l,void*p,int k,int g,float lo=0,float hi=0,float st=0){
     gRows.push_back({l,k,p,lo,hi,st,g});
 }
 bool Match(const char*lbl){
@@ -1500,7 +1500,7 @@ void BuildRows(){
     Add("Wiedergabe",&cfg.ctx,20,4);
     Add("Teleport",&cfg.ctx,23,4);
     Add("Teleport-Taste",&cfg.tpKey,24,4);
-    Add("Fly","",&cfg.fly,0,4);
+    Add("Fly",&cfg.fly,0,4);
     Add("Fly-Taste",&cfg.flyKey,24,4);
     Add("Fly-Geschw",&cfg.flySpd,1,4,50,5000,100);
     Add("Auto-Suspend",&cfg.specSuspend,0,4);
