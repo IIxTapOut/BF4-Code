@@ -78,10 +78,11 @@ struct Cfg{
     bool espName=false,espSkel=false,espIcon=false,espHpNum=false,espScale=false,espTeam=false,arrows=false;
     bool radarHeight=false,radarRings=false,radarAir=false;
     bool trig=false,ammoGuard=true,recComp=false,fitts=false,fatigue=false,visTol=false;
+    bool cham=false,vehEsp=false,vehRocket=false,vehBoat=false,vehAir=false;
     int aimMode=2,writeMode=1,ctx=0,fireMode=0,boxStyle=0,boneSel=0,frameHz=0;
     float fov=110.f,smooth=8.f,maxDist=400.f,jitter=1.5f,blendIdle=0.9f,blendMove=0.5f;
     float rayTol=1.2f,radarRange=80.f,radarZoom=1.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
-    float vehFov=25.f,vehRate=90.f,vehSpd=350.f;
+    float vehFov=25.f,vehRate=90.f,vehSpd=350.f,vehAirRate=220.f,rakSpd=180.f;
     float overshoot=0.35f,recAmt=1.f,fatigueMin=45.f;
     float clsRec[3]={0.25f,0.25f,0.25f},clsSpr[3]={0.55f,0.55f,0.55f};
     int react=120,headPct=40,kills=0,hs=0,trigDelay=60,trigPx=8;
@@ -102,7 +103,8 @@ void Clamp(){
     cfg.headPct=std::clamp(cfg.headPct,0,100);cfg.rayTol=std::clamp(cfg.rayTol,0.4f,2.5f);
     cfg.recFix=std::clamp(cfg.recFix,0.05f,0.60f);cfg.sprFix=std::clamp(cfg.sprFix,0.20f,0.90f);
     cfg.vehFov=std::clamp(cfg.vehFov,5.f,90.f);cfg.vehRate=std::clamp(cfg.vehRate,10.f,400.f);
-    cfg.vehSpd=std::clamp(cfg.vehSpd,50.f,1500.f);
+    cfg.vehSpd=std::clamp(cfg.vehSpd,50.f,1500.f);cfg.vehAirRate=std::clamp(cfg.vehAirRate,10.f,400.f);
+    cfg.rakSpd=std::clamp(cfg.rakSpd,50.f,1500.f);
     cfg.dmg=std::clamp(cfg.dmg,1.f,4.f);
     cfg.logLvl=std::clamp(cfg.logLvl,0,2);
     cfg.ovX=std::clamp(cfg.ovX,-600,600);cfg.ovY=std::clamp(cfg.ovY,-600,600);
@@ -183,7 +185,7 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
@@ -194,7 +196,8 @@ void SaveCfgTo(const char*path){
         cfg.radarHeight,cfg.radarRings,cfg.radarAir,cfg.boxStyle,cfg.radarZoom,cfg.radarRange,
         cfg.trig,cfg.trigDelay,cfg.trigPx,cfg.ammoGuard,cfg.recComp,cfg.recAmt,cfg.fitts,
         cfg.overshoot,cfg.fatigue,cfg.fatigueMin,cfg.visTol,cfg.boneSel,cfg.frameHz,
-        cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2]);
+        cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2],
+        cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -245,6 +248,10 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"cr1"))cfg.clsRec[0]=v;else if(!strcmp(k,"cr2"))cfg.clsRec[1]=v;
         else if(!strcmp(k,"cr3"))cfg.clsRec[2]=v;else if(!strcmp(k,"cs1"))cfg.clsSpr[0]=v;
         else if(!strcmp(k,"cs2"))cfg.clsSpr[1]=v;else if(!strcmp(k,"cs3"))cfg.clsSpr[2]=v;
+        else if(!strcmp(k,"ch"))cfg.cham=v;else if(!strcmp(k,"vesp"))cfg.vehEsp=v;
+        else if(!strcmp(k,"vrk"))cfg.vehRocket=v;else if(!strcmp(k,"vb"))cfg.vehBoat=v;
+        else if(!strcmp(k,"vair"))cfg.vehAir=v;else if(!strcmp(k,"vairr"))cfg.vehAirRate=v;
+        else if(!strcmp(k,"rspd"))cfg.rakSpd=v;
     }
     fclose(f);Clamp();
 }
@@ -310,10 +317,16 @@ inline bool VObj(uptr o){if(!Valid(o))return false;uptr vt=RD<uptr>(o);return vt
 struct Saved{uptr a;float v;};std::vector<Saved>gSaved;uptr gLastWep=0;
 void RestoreAll(){for(auto&s:gSaved)WR<float>(s.a,s.v);gSaved.clear();gLastWep=0;}
 
+std::map<uptr,uint32_t>gCham;
+void ChamRestore(){
+    for(auto&kv:gCham)WR<uint32_t>(kv.first+O.MAT_Base,kv.second);
+    gCham.clear();
+}
+
 LONG WINAPI CrashFilter(EXCEPTION_POINTERS*ep){
     DWORD code=(ep&&ep->ExceptionRecord)?ep->ExceptionRecord->ExceptionCode:0;
     Log(L_ERR,"Absturz 0x%08lX, Werte zurueck (%d)",code,(int)gSaved.size());
-    RestoreAll();
+    RestoreAll();ChamRestore();
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -443,6 +456,22 @@ bool ReadName(uptr cp,char*out,int n){
         for(int i=0;i<n&&buf[i];++i)if((unsigned char)buf[i]>=32&&(unsigned char)buf[i]<127)out[w++]=buf[i];
     }
     out[w]=0;return w>0;
+}
+
+// ---------------- Chams ----------------
+void ChamApply(uptr s,int cls){
+    if(!cfg.cham)return;
+    uptr m=RD<uptr>(s+O.SE_Mat);if(!VObj(m))return;
+    uptr a=m+O.MAT_Base;
+    auto it=gCham.find(m);
+    if(it==gCham.end()){
+        uint32_t cur=RD<uint32_t>(a);
+        if(cur==0)return;
+        gCham[m]=cur;
+    }
+    COLORREF c=ClassColor(cls);
+    uint32_t v=((uint32_t)255<<24)|((uint32_t)GetRValue(c)<<16)|((uint32_t)GetGValue(c)<<8)|(uint32_t)GetBValue(c);
+    if(RD<uint32_t>(a)!=v)WR<uint32_t>(a,v);
 }
 
 // ---------------- Ballistik ----------------
@@ -672,9 +701,13 @@ int Burst(int cls){switch(cls){case 1:return 8;case 2:return 5;case 3:return 1;d
 
 // ---------------- Fahrzeug ----------------
 bool gVehOk=true;DWORD gVehWarn=0;
+bool IsAir(int t){return t>=100&&t<400;}
+bool IsBoat(int t){return t>=400&&t<600;}
 void VehTick(const Ctx&c){
     if(!cfg.vehAim){if(gFire.held)ReleaseF();return;}
     uptr own=RD<uptr>(c.lp+O.CP_Ctl);if(!VObj(own))return;
+    int ownType=RD<int>(own+O.CE_Type);
+    bool air=cfg.vehAir&&IsAir(ownType);
     V3 opos=RD<V3>(own+O.CE_Tf+0x30);
     float yaw=RD<float>(own+O.CE_Ang),pit=RD<float>(own+O.CE_Ang+4);
     if(fabsf(yaw)>3.4f||fabsf(pit)>1.7f){
@@ -683,6 +716,9 @@ void VehTick(const Ctx&c){
         return;
     }
     gVehOk=true;
+    float leadSpd=cfg.vehSpd;
+    float dropK=air?0.f:1.f;
+    if(cfg.vehRocket)leadSpd=cfg.rakSpd;
     uptr best=0;V3 bp{};float ba=1e9f;int cnt=0;
     for(int i=0;i<64&&cnt<16;++i){
         uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;++cnt;
@@ -692,6 +728,9 @@ void VehTick(const Ctx&c){
         uptr ctl=RD<uptr>(cp+O.CP_Ctl);V3 p{};
         if(VObj(ctl)){
             if(RD<float>(ctl+O.CE_HP)<=0.f)continue;
+            int et=RD<int>(ctl+O.CE_Type);
+            if(IsAir(et)&&!cfg.vehAir)continue;
+            if(IsBoat(et)&&!cfg.vehBoat)continue;
             p=RD<V3>(ctl+O.CE_Tf+0x30);p.y+=0.6f;
         }else{
             if(!cfg.vehInf)continue;
@@ -709,8 +748,8 @@ void VehTick(const Ctx&c){
             if(dt>0.02f&&dt<1.5f){
                 V3 v{(p.x-it->second.p.x)/dt,(p.y-it->second.p.y)/dt,(p.z-it->second.p.z)/dt};
                 if(Len(v)<70.f){
-                    float tt=d/maxf(cfg.vehSpd,1.f);
-                    V3 q{p.x+v.x*tt,p.y+v.y*tt+0.5f*9.81f*tt*tt,p.z+v.z*tt};
+                    float tt=d/maxf(leadSpd,1.f);
+                    V3 q{p.x+v.x*tt,p.y+v.y*tt+0.5f*9.81f*dropK*tt*tt,p.z+v.z*tt};
                     V3 dq{q.x-opos.x,q.y-opos.y,q.z-opos.z};float lq=Len(dq);
                     if(lq>1.f){
                         float dyq=Wrap(atan2f(dq.x,dq.z)-yaw),dpq=-asinf(dq.y/lq)-pit;
@@ -730,7 +769,8 @@ void VehTick(const Ctx&c){
     float cy=RD<float>(own+O.CE_Ang),cpit=RD<float>(own+O.CE_Ang+4);
     float dy=Wrap(atan2f(dv.x,dv.z)-cy)+(Rnd()-0.5f)*0.35f;
     float dp=(-asinf(dv.y/l))-cpit+(Rnd()-0.5f)*0.35f;
-    float ms=cfg.vehRate*dt*0.0174533f;
+    float rate=air?cfg.vehAirRate:cfg.vehRate;
+    float ms=rate*dt*0.0174533f;
     dy=std::clamp(dy,-ms,ms);dp=std::clamp(dp,-ms,ms);
     WR<float>(own+O.CE_Ang,cy+dy);WR<float>(own+O.CE_Ang+4,cpit+dp);
     if(cfg.fireMode==2){if(ba<2.5f){if(!gFire.held)PressF();}else if(gFire.held)ReleaseF();}
@@ -831,6 +871,8 @@ void DrawOverlay(HDC dc){
             uptr hc=RD<uptr>(s+O.SE_HP);if(!VObj(hc))continue;
             float hp=RD<float>(hc+O.HC_HP),mx=RD<float>(hc+O.HC_Max);
             if(hp<=0.f||mx<=0.f)continue;
+            int cls=same?0:WeaponClassOf(s);
+            if(cfg.cham)ChamApply(s,same?1:cls);
             V3 hd=Bone(s,8),ft=Feet(s);float d=Dst(hd,ft);if(d>cfg.maxDist)continue;
             POINT a,b;bool onA=W2S(hd,c.vp,gSw,gSh,a),onB=W2S(ft,c.vp,gSw,gSh,b);
             if(!onA||!onB){
@@ -851,7 +893,6 @@ void DrawOverlay(HDC dc){
             int h=b.y-a.y;if(h<4)continue;
             float sc=cfg.espScale?std::clamp(Zoom(c.vp),0.6f,3.f):1.f;
             int w=(int)(h*0.3f*sc);h=(int)(h*sc);
-            int cls=same?0:WeaponClassOf(s);
             COLORREF col=same?RGB(90,160,255):ClassColor(cls);
             if(!same&&hp/mx<0.34f)col=RGB(255,150,60);
             HPEN pen=CreatePen(PS_SOLID,1,col);HGDIOBJ op=SelectObject(dc,pen);
@@ -899,7 +940,7 @@ void DrawOverlay(HDC dc){
             ++drawn;
         }
     }
-    if(cfg.worldEsp){
+    if(cfg.worldEsp||cfg.vehEsp){
         for(int i=0;i<64;++i){
             uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;
             uptr ctl=RD<uptr>(cp+O.CP_Ctl);if(!VObj(ctl))continue;
@@ -907,9 +948,25 @@ void DrawOverlay(HDC dc){
             V3 p=RD<V3>(ctl+O.CE_Tf+0x30);POINT s2;
             if(!W2S(p,c.vp,gSw,gSh,s2))continue;
             s2.x+=ox;s2.y+=oy;
-            HPEN pen=CreatePen(PS_SOLID,1,RGB(255,170,60));HGDIOBJ op=SelectObject(dc,pen);
+            float hp=RD<float>(ctl+O.CE_HP);
+            int et=RD<int>(ctl+O.CE_Type);
+            COLORREF col=hp<=0.f?RGB(140,140,140):(hp<35.f?RGB(255,140,60):RGB(255,170,60));
+            HPEN pen=CreatePen(PS_SOLID,cfg.vehEsp?2:1,col);HGDIOBJ op=SelectObject(dc,pen);
             HGDIOBJ ob=SelectObject(dc,GetStockObject(NULL_BRUSH));
-            Rectangle(dc,s2.x-10,s2.y-6,s2.x+10,s2.y+6);SelectObject(dc,ob);SelectObject(dc,op);DeleteObject(pen);
+            if(cfg.vehEsp){
+                int w2=18,h2=10;
+                Corners(dc,s2.x-w2,s2.y-h2,s2.x+w2,s2.y+h2);
+                if(hp>0.f&&hp<=100.f){
+                    int bh=(int)(20.f*minf(hp/100.f,1.f));
+                    RECT rb{s2.x-w2-5,s2.y+h2-bh,s2.x-w2-2,s2.y+h2};
+                    HBRUSH hb=CreateSolidBrush(RGB(230,60,60));FillRect(dc,&rb,hb);DeleteObject(hb);
+                }
+                if(et>0&&et<600){char tt[16];sprintf_s(tt,"T%d",et);
+                    SetTextColor(dc,RGB(255,190,120));TextOutA(dc,s2.x-w2,s2.y-h2-cfg.ovFont-1,tt,(int)strlen(tt));}
+            }else{
+                Rectangle(dc,s2.x-10,s2.y-6,s2.x+10,s2.y+6);
+            }
+            SelectObject(dc,ob);SelectObject(dc,op);DeleteObject(pen);
         }
     }
     if(cfg.radar){
@@ -978,6 +1035,7 @@ void DrawOverlay(HDC dc){
         if(Warmup()){SetTextColor(dc,RGB(160,160,220));TextOutA(dc,20+ox,yy+oy,"WARMUP",6);yy+=20;}
         if(InVehicle(c)){SetTextColor(dc,RGB(120,200,255));TextOutA(dc,20+ox,yy+oy,"VEH",3);yy+=20;}
         if(gBuildChanged){SetTextColor(dc,RGB(255,120,120));TextOutA(dc,20+ox,yy+oy,"BUILD GEAENDERT",15);yy+=20;}
+        if(cfg.cham){SetTextColor(dc,RGB(120,255,200));TextOutA(dc,20+ox,yy+oy,"CHAMS",5);yy+=20;}
         if(cfg.rec){SetTextColor(dc,RGB(255,150,220));TextOutA(dc,20+ox,yy+oy,"REC",3);}
         if(gToast[0]&&GetTickCount()-gToastAt<4000){SetTextColor(dc,RGB(255,140,140));TextOutA(dc,20+ox,gSh-40+oy,gToast,(int)strlen(gToast));}
     }
@@ -1036,6 +1094,10 @@ int RunCollect(){
     if(VObj(sw)){DumpNode(f,"ActiveWeapon",sw,0x600);
         uptr w=RD<uptr>(sw+O.SW_Wep);
         if(VObj(w)){DumpNode(f,"Weapon",w,0x400);}}
+    uptr mt=RD<uptr>(c.ls+O.SE_Mat);
+    if(VObj(mt))DumpNode(f,"Material",mt,0x200);
+    uptr ctl=RD<uptr>(c.lp+O.CP_Ctl);
+    if(VObj(ctl))DumpNode(f,"Controllable",ctl,0x300);
     DiffNode(f,"Transform",c.ls+O.SE_Tf,0x40);
     DiffNode(f,"Velocity",c.ls+O.SE_Vel,0x10);
     DiffNode(f,"Angles",c.ls+O.SE_Ang,0x10);
@@ -1079,6 +1141,10 @@ int RunProbe(){
                 if(VObj(ctl)){
                     int vt=RD<int>(ctl+O.CE_Type);
                     sprintf_s(b,"%d",vt);PLine(f,"VehType",ctl+O.CE_Type,b,vt>=0&&vt<600);
+                    float chp=RD<float>(ctl+O.CE_HP);
+                    sprintf_s(b,"%.1f",chp);PLine(f,"VehHP",ctl+O.CE_HP,b,chp>=0.f&&chp<=100.f);
+                    V3 ct=RD<V3>(ctl+O.CE_Tf+0x30);float ctl2=Len(ct);
+                    sprintf_s(b,"%.1f",ctl2);PLine(f,"VehPos",ctl+O.CE_Tf+0x30,b,ctl2>100.f&&ctl2<20000.f);
                 }
                 int kl=RD<int>(lp+O.CP_Kills);
                 sprintf_s(b,"%d",kl);PLine(f,"Kills",lp+O.CP_Kills,b,kl>=0&&kl<2000);
@@ -1103,6 +1169,11 @@ int RunProbe(){
                         PLine(f,"Angles",s+O.SE_Ang,b,fabsf(yw)<3.2f&&fabsf(pt)<1.6f);
                         uptr mt=RD<uptr>(s+O.SE_Mat);
                         sprintf_s(b,"%p",(void*)mt);PLine(f,"Material",s+O.SE_Mat,b,Valid(mt));
+                        if(VObj(mt)){
+                            uint32_t col=RD<uint32_t>(mt+O.MAT_Base);
+                            sprintf_s(b,"%08lX",(unsigned long)col);
+                            PLine(f,"MatFarbe",mt+O.MAT_Base,b,col!=0&&(col>>24)!=0);
+                        }
                         uptr hc=RD<uptr>(s+O.SE_HP);
                         sprintf_s(b,"%p",(void*)hc);PLine(f,"HealthComp",s+O.SE_HP,b,Valid(hc));
                         if(Valid(hc)){
@@ -1186,6 +1257,8 @@ int RunSelfTest(FILE*o){
     T(ClsIdx(1)==0&&ClsIdx(2)==1&&ClsIdx(3)==2,"klassenindex");
     T(RecFactor(2)>0.f&&RecFactor(2)<1.f,"recfaktor");
     T(SprFactor(2)>0.f&&SprFactor(2)<1.f,"sprfaktor");
+    T(IsAir(150)&&!IsAir(20)&&IsBoat(450)&&!IsBoat(20),"fahrzeugtyp");
+    T(IsAir(99)==false&&IsBoat(600)==false,"typgrenzen");
     if(o)fprintf(o,"Selbsttest %d ok %d fehler\n",ok,bad);
     return bad?1:0;
 }
@@ -1234,6 +1307,7 @@ void BuildRows(){
     Add("Skalierung",&cfg.espScale,0,0);
     Add("Team-ESP",&cfg.espTeam,0,0);
     Add("Pfeile",&cfg.arrows,0,0);
+    Add("Chams",&cfg.cham,0,0);
     Add("Radar-Reichweite",&cfg.radarRange,1,0,10,400,10);
     Add("Radar-Zoom",&cfg.radarZoom,1,0,0.3f,3.f,0.1f);
     Add("Radar-Hoehe",&cfg.radarHeight,0,0);
@@ -1291,6 +1365,12 @@ void BuildRows(){
     Add("Veh-Drehrate",&cfg.vehRate,1,3,10,400,10);
     Add("Veh-Geschw",&cfg.vehSpd,1,3,50,1500,25);
     Add("Veh auch Inf",&cfg.vehInf,0,3);
+    Add("Fahrzeug-ESP",&cfg.vehEsp,0,3);
+    Add("Raketenvorhalt",&cfg.vehRocket,0,3);
+    Add("Rak-Geschw",&cfg.rakSpd,1,3,50,1500,25);
+    Add("Boote",&cfg.vehBoat,0,3);
+    Add("Flug und Heli",&cfg.vehAir,0,3);
+    Add("Flug-Drehrate",&cfg.vehAirRate,1,3,10,400,10);
 
     Add("Druckstufe",&cfg.edc,5,4);
     Add("Profil",&cfg.prof,6,4);
@@ -1396,6 +1476,7 @@ void ActIdx(int j){
     bool*b=(bool*)r.p;*b=!*b;
     if(r.p==&cfg.streamproof)SetWindowDisplayAffinity(gOver,cfg.streamproof?WDA_EXCLUDEFROMCAPTURE:WDA_NONE);
     if(r.p==&cfg.rec){if(cfg.rec)RecOpen();else RecClose();}
+    if(r.p==&cfg.cham){if(!cfg.cham)ChamRestore();}
 }
 LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
     switch(m){
@@ -1417,8 +1498,8 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             InvalidateRect(h,nullptr,FALSE);return 0;
         }
         return 0;
-    case WM_CLOSE:{RestoreAll();RecClose();Log(L_INFO,"Menue geschlossen, Werte zurueck");PostQuitMessage(0);return 0;}
-    case WM_ENDSESSION:{RestoreAll();RecClose();return 0;}
+    case WM_CLOSE:{RestoreAll();ChamRestore();RecClose();Log(L_INFO,"Menue geschlossen, Werte zurueck");PostQuitMessage(0);return 0;}
+    case WM_ENDSESSION:{RestoreAll();ChamRestore();RecClose();return 0;}
     case WM_KEYDOWN:
         if(gCapture){
             if(w!=VK_ESCAPE){
@@ -1457,7 +1538,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==21){cfg.boxStyle=(cfg.boxStyle+(d>0?1:2))%3;}
             else if(r.kind==22){cfg.boneSel=(cfg.boneSel+(d>0?1:3))%4;}
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
-            else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;}
+            else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;if(r.p==&cfg.cham&&!cfg.cham)ChamRestore();}
         }
         InvalidateRect(h,nullptr,FALSE);return 0;
     }
@@ -1586,7 +1667,7 @@ int main(int argc,char**argv){
     SetUnhandledExceptionFilter(CrashFilter);
     UpdateScreen();
     atexit(RestoreAll);
-    SetConsoleCtrlHandler([](DWORD)->BOOL{RestoreAll();RecClose();return FALSE;},TRUE);
+    SetConsoleCtrlHandler([](DWORD)->BOOL{RestoreAll();ChamRestore();RecClose();return FALSE;},TRUE);
     gSession=GetTickCount();
 
     WNDCLASSA wo{};wo.lpfnWndProc=OverProc;wo.hInstance=GetModuleHandleA(nullptr);
@@ -1615,7 +1696,7 @@ int main(int argc,char**argv){
         if(m&&!lastM)ShowWindow(gMenu,IsWindowVisible(gMenu)?SW_HIDE:SW_SHOW);
         lastM=m;
         bool pk=GetAsyncKeyState(cfg.panicKey)&0x8000;
-        if(pk&&!lastP){gPanic=!gPanic;if(gPanic){RestoreAll();if(gFire.held)ReleaseF();}}
+        if(pk&&!lastP){gPanic=!gPanic;if(gPanic){RestoreAll();ChamRestore();if(gFire.held)ReleaseF();}}
         lastP=pk;
         if(cfg.specAuto){
             if(gSpec>0&&GetTickCount()-gSpecSeen<3000)cfg.vis=true;
