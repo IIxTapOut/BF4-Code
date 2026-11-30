@@ -326,6 +326,7 @@ float gLastPix=9999.f;
 bool gShotHead=false;
 float gRecAcc=0.f;
 int gLastShots=0;
+DWORD gLostAt=0;
 
 template<class T>T RD(uptr a){T v{};ReadProcessMemory(gH,(LPCVOID)a,&v,sizeof(T),nullptr);return v;}
 template<class T>void WR(uptr a,T v){WriteProcessMemory(gH,(LPVOID)a,&v,sizeof(T),nullptr);}
@@ -1737,8 +1738,8 @@ DWORD WINAPI AimThread(LPVOID){
             if((int)(GetTickCount()-nextTick)>iv*2)nextTick=GetTickCount();
         }else Sleep(2);
 
-        if(gPanic||!gReady||!cfg.aim||cfg.aimMode==0){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;gEngage=0;continue;}
-        if(!(GetAsyncKeyState(cfg.aimKey)&0x8000)){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;gEngage=0;continue;}
+        if(gPanic||!gReady||!cfg.aim||cfg.aimMode==0){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;gEngage=0;gLostAt=0;continue;}
+        if(!(GetAsyncKeyState(cfg.aimKey)&0x8000)){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;gEngage=0;gLostAt=0;continue;}
         Ctx c;if(!Fetch(c))continue;
         ApplyWeapon();
         QuickScope(c);
@@ -1753,15 +1754,23 @@ DWORD WINAPI AimThread(LPVOID){
 
         int n=Build(c,gSw,gSh);
         Cand*t=Pick(n);
-        if(!t){if(gFire.held)ReleaseF();trigArmed=false;gEngage=0;continue;}
+        if(!t){if(gFire.held)ReleaseF();trigArmed=false;gEngage=0;if(!gLostAt)gLostAt=GetTickCount();continue;}
         gAimPos=t->pos;
         if(!gEngage){
-            RollVar();gHum.bone=PickBone();gHum.t=t->sol;gHum.acq=GetTickCount();
-            static DWORD govAt=0;
-            if(cfg.kills>=10&&GetTickCount()-govAt>20000){
-                govAt=GetTickCount();float hs=HsR();
-                if(hs>45.f&&cfg.headPct>20)cfg.headPct--;
-                else if(hs<32.f&&cfg.headPct<60)cfg.headPct++;
+            DWORD gap=gLostAt?GetTickCount()-gLostAt:0xFFFFFFFF;
+            bool fresh=(gap>350);
+            gLostAt=0;
+            gHum.t=t->sol;
+            if(fresh){
+                RollVar();gHum.bone=PickBone();gHum.acq=GetTickCount();
+                static DWORD govAt=0;
+                if(cfg.kills>=10&&GetTickCount()-govAt>20000){
+                    govAt=GetTickCount();float hs=HsR();
+                    if(hs>45.f&&cfg.headPct>20)cfg.headPct--;
+                    else if(hs<32.f&&cfg.headPct<60)cfg.headPct++;
+                }
+            }else{
+                gHum.acq=GetTickCount()-(DWORD)cfg.react;
             }
         }
         ++gEngage;
