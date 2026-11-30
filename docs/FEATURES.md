@@ -8,14 +8,17 @@ Prozentwerte über 70 nur bei `GETESTET`.
 
 ## Zielbild
 
-In jedem Funktionsbereich über ein gutes Kaufcheat hinaus. Ausgenommen
-bleiben nur Support und Update-Tempo, die ein Einzelner nicht schlägt.
-Preis ist bereits entschieden.
+Langfristig ein Cheat für den Eigengebrauch, der in jedem
+Funktionsbereich über einem guten Kaufcheat liegt. Keine Verteilung,
+deshalb keine Lizenz, keine Anmeldung, kein Loader-Zwang.
+
+Ausgenommen bleiben nur Support und Update-Tempo, die ein Einzelner
+nicht schlägt. Preis ist bereits entschieden.
 
 Der Weg dahin geht über Tiefe statt Breite: nicht jede Funktion
 mitnehmen, sondern die, die ein Kaufcheat nur halb macht, richtig
 machen — und die Unauffälligkeit dabei nicht verlieren. Jeder Posten
-in „Fehlend“ trägt deshalb Aufwand und Ban-Risiko.
+trägt deshalb Aufwand und Ban-Risiko.
 
 Aufwand: S = wenige Zeilen, M = eigener Block, L = eigenes Teilsystem.
 Risiko: grün = kaum messbar, gelb = im Spectate sichtbar, rot = klar
@@ -49,7 +52,7 @@ auffällig.
 | No-Spread | GEBAUT | drei Floats, Faktor 0.55 | Adressen inline, Prüflauf deckt sie nicht ab |
 | Damage-Mod | GEBAUT | Min- und Maxschaden, Faktor 1.0–4.0 | Offsets geraten |
 | Quickscope | GEBAUT | Zoom auf Anschlag bei Rechtsklick | nur unter 300 m/s |
-| Restore | GEBAUT | bei Wechsel, Panic, atexit, Ctrl-C | – |
+| Restore | GEBAUT | bei Wechsel, Panic, atexit, Ctrl-C | greift nicht bei Absturz |
 
 ## Steuerung
 
@@ -98,6 +101,8 @@ Alles hier ist ENTWURF. Reihenfolge in der Roadmap, nicht in den Tabellen.
 | Off-Screen-Pfeile | Richtung bei 360°-Bewegung | M | grün |
 | Gadget- und Minen-ESP | Claymore, C4, Spawnbake vorher sehen | M | gelb |
 | Priorisierung nach Bedrohung | nächster echter Gegner zuerst | M | grün |
+| Chams und Materialfarben | Spielermodelle eingefärbt, wirkt auf Screenshots | M | grün |
+| Team-ESP in eigener Farbe | Squad-Standort sichtbar, statt gefiltert | S | grün |
 
 ### Radar
 
@@ -120,6 +125,7 @@ Alles hier ist ENTWURF. Reihenfolge in der Roadmap, nicht in den Tabellen.
 | Fitts-Kurve: Overshoot, Micro-Correction | menschliche Annäherung statt linearem Blend | L | grün |
 | Ermüdung über Sitzungsdauer | Fehlerquote steigt wie beim Menschen | S | grün |
 | Recoil-Kompensation als Winkelkorrektur | Dauerfeuer bleibt im Ziel | M | gelb |
+| Rückstoßprofile je Waffengattung | LMG und Pistole brauchen andere Werte | M | gelb |
 | Vorhalt für Raketen und Granaten | Fahrzeug- und Werfertreffer | M | gelb |
 
 ### Fahrzeug
@@ -129,6 +135,7 @@ Alles hier ist ENTWURF. Reihenfolge in der Roadmap, nicht in den Tabellen.
 | Flugzeug- und Heli-Aimbot | Luftkampf, der größte Einzelposten | L | gelb |
 | Vorhalt für ungelenkte Raketen | Panzer und Boote treffen | M | gelb |
 | Fahrzeug-ESP mit Typ und HP | vor dem Aufsitzen wissen, was kommt | S | gelb |
+| Stationäre Werfer und Boote | auch ohne Fahrzeug bedienbar | S | gelb |
 
 ### Welt und Bewegung
 
@@ -153,11 +160,32 @@ Alles hier ist ENTWURF. Reihenfolge in der Roadmap, nicht in den Tabellen.
 | Feature | Wirkung | Aufwand | Risiko |
 |---|---|---|---|
 | HWID-Spoofer als eigenes Werkzeug | nach HWID-Ban wieder spielbar | M | grün |
-| Packer und Signaturwechsel | sinkende Signaturerkennung | M | gelb |
-| Loader mit Versionsprüfung | passt zur Buildwache | M | grün |
 | Spectator-Namen und Auto-Suspend | man sieht, wer zuschaut | M | grün |
 | KPM und Trefferquote in der Self-Info | eigene Leistung messbar | S | grün |
 | Sitzungsbericht als Datei | Vergleich zwischen Runden | S | grün |
+| README mit Buildschritten | Neubau nach Monaten ohne Suchen | S | grün |
+| Packer und Signaturwechsel | nur nötig, wenn die Exe das Haus verlässt | M | gelb |
+
+## Fehlt außerhalb der Liste
+
+Die Liste oben deckt ab, was ein Kaufcheat an Funktionen hat. Diese
+Posten decken ab, was einen Cheat überhaupt brauchbar und dauerhaft
+betreibbar macht. Sie stehen in der Roadmap vor den meisten
+Funktionsposten, weil sie entweder Voraussetzung sind oder Schaden
+verhindern.
+
+| Posten | Wirkung | Aufwand | Risiko |
+|---|---|---|---|
+| Sichtlinie echt umsetzen | ohne LOS schießt der Aimbot durch Wände | M | grün |
+| Munition zählen, Nachladen erkennen | kein Feuern auf leere Kammer, Pausen wirken menschlich | S | grün |
+| Auflösung und DPI im Betrieb neu lesen | Overlay und W2S bleiben nach Umschalten korrekt | S | grün |
+| Absturzsicherung: Filter plus Restore | verstellte Werte bleiben nicht nach einem Absturz stehen | S | grün |
+| Aufzeichnung und Wiedergabe von Zielpfaden | Aimbot ohne Gefecht prüfbar, Vergleichsbasis für Regressionen | M | grün |
+| Selbsttest auf Rechenkerne ausweiten | Vorhalt, Zoom, Winkelgrenzen statt nur Wrapper | M | grün |
+| Fahrzeug: Turmwinkel je Fahrzeugtyp | ein Panzerturm dreht anders als ein Heli | M | gelb |
+| Sichtprüfung als Schalter mit Toleranzanzeige | man sieht, warum ein Ziel verworfen wurde | S | grün |
+| Logstufe im Menü | im Gefecht mehr oder weniger mitschreiben | S | grün |
+| Zweitmonitor und Fensterverschiebung | Overlay bleibt auf dem richtigen Bildschirm | S | grün |
 
 ## Allgemeine Hinweise
 
@@ -182,6 +210,9 @@ nur ESP zurückholen. Nicht sofort wieder Aimbot.
 **Aimbot zielt daneben:** erst --selftest, dann --check, dann prüfen ob
 Offsets. Bei Winkel-Pfad: auf Maus umschalten und testen.
 
+**Aimbot schießt durch Wände:** LOS prüfen. Wenn die Signatur gebrochen
+ist, Sichtprüfung aus lassen statt mit falschem Ray zu filtern.
+
 **Alles rot im Verifier:** Pattern gebrochen. Neuen Dump erzeugen, nicht
 weiter mit alten Werten arbeiten.
 
@@ -195,24 +226,28 @@ auf TOT setzen, nicht weiter benutzen.
 ## Roadmap
 
 Reihenfolge nach bestätigten Entscheidungen: erst lauffähig, dann
-unauffällig stark, dann bequem.
+robust, dann unauffällig stark, dann bequem.
 
 1. Erster Build, dann --selftest, --check, --collect
 2. Prüflauf im Gefecht, Schwellen der Prüfbereiche kalibrieren
 3. Offsets gegen Dump verifizieren, OFFSETS.md führen
 4. Recoil- und Spread-Adressen in O aufnehmen, damit der Prüflauf sie sieht
-5. ESP-Grünposten: Namen, Boxstile, Farbe, HP-Zahl, Skalierung
-6. Radar-Grünposten: Reichweite, Zoom, Höhe, Ringe
-7. Menü mit Suche und Gruppen, freie Tastenbelegung, Config-Export
-8. Knochenauswahl, Bedrohungslogik, Frame-Timing, Fitts-Kurve
-9. Triggerbot, dann Recoil-Kompensation
-10. Fahrzeug-ESP, Raketenvorhalt, Flugzeug- und Heli-Aimbot
-11. LOS nach Signaturbestätigung aktivieren
-12. Meta: Spectator-Namen, KPM, Sitzungsbericht, HWID-Spoofer, Loader
-13. Rotposten zuletzt: Teleport, Fly-Hack
+5. Absturzsicherung, Auflösung und DPI, Logstufe
+6. Sichtlinie echt umsetzen, Toleranzanzeige, Munition und Nachladen
+7. ESP-Grünposten: Namen, Boxstile, Farbe, HP-Zahl, Skalierung, Teamfarbe
+8. Chams, dann Radar-Grünposten
+9. Menü mit Suche und Gruppen, freie Tastenbelegung, Config-Export
+10. Knochenauswahl, Bedrohungslogik, Frame-Timing, Fitts-Kurve
+11. Aufzeichnung und Wiedergabe, Selbsttest ausweiten
+12. Triggerbot, dann Recoil-Kompensation mit Klassenprofilen
+13. Fahrzeug-ESP, Raketenvorhalt, Boote, Flugzeug- und Heli-Aimbot
+14. Meta: Spectator-Namen, KPM, Sitzungsbericht, README
+15. Rotposten zuletzt: Teleport, Fly-Hack
+
+Packer erst, wenn die Exe weitergegeben wird.
 
 Nicht geplant: Audio, Power-Positionen, Counter-Matrix, Vehicle-Timer,
-Stationen, Anti-Aim, Ping-Proxy.
+Stationen, Anti-Aim, Ping-Proxy, Lizenz und Anmeldung.
 
 ## Offene Fehler
 
@@ -227,6 +262,9 @@ Stationen, Anti-Aim, Ping-Proxy.
 9. Menü hat 43 von 44 Plätzen belegt, eine neue Zeile sprengt die zweite Spalte
 10. Buildmarke ist ein Zeitstempel, keine Versionsnummer
 11. radarRange steckt in der Config, hat aber keine Menüzeile und ist nur im Code erreichbar
+12. gSw und gSh werden nur beim Start gelesen, Auflösungswechsel bricht Overlay und W2S
+13. RestoreAll greift nicht bei Absturz, nur bei sauberem Ende und Ctrl-C
+14. Auto-Feuer kennt keinen Munitionsstand und feuert auf leere Kammer
 
 ## Risiko-Kurzfassung
 
