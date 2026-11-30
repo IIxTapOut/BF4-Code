@@ -51,17 +51,22 @@ dauerhaft vorn bleibt.
 | Zielauswahl | 65 % | 90 % | keine Bedrohungslogik | 100 % |
 | Varianz | 65 % | 55 % | Vorteil bei uns | 90 % |
 | Feuer-Modi | 45 % | 90 % | kein Triggerbot, kein Fire-Delay | 100 % |
-| Panic, Restore | 80 % | 70 % | Vorteil bei uns | 90 % |
+| Panic, Restore | 80 % | 70 % | greift nicht bei Absturz | 95 % |
 | Spectator | 60 % | 70 % | keine Namen, kein Auto-Suspend | 100 % |
 | Welt-Gedächtnis | 35 % | 85 % | wird nicht gezeichnet | 95 % |
 | Ballistik | 55 % | 90 % | nur Soldatenwaffe | 100 % |
-| No-Recoil, No-Spread | 40 % | 85 % | Adressen inline, Governor ungetestet | 95 % |
+| No-Recoil, No-Spread | 40 % | 85 % | Adressen inline, kein Klassenprofil | 95 % |
 | Sichtprüfung | 25 % | 90 % | PhysicsWorld fehlt | 100 % |
-| Fahrzeug-Aimbot | 45 % | 88 % | kein Flug, kein Heli | 100 % |
+| Fahrzeug-Aimbot | 45 % | 88 % | kein Flug, kein Heli, kein Boot | 100 % |
 | Damage-Mod | 50 % | 80 % | Offsets unbestätigt | 90 % |
 | Profilsystem | 55 % | 92 % | kein Export, keine Cloud | 100 % |
 | Menüführung | 55 % | 88 % | starres Raster, keine Suche | 100 % |
 | Tastenbelegung | 65 % | 90 % | nur feste Listen | 100 % |
+| Chams, Materialfarben | 0 % | 85 % | fehlt komplett | 100 % |
+| Munition und Nachladen | 0 % | 80 % | feuert auf leere Kammer | 95 % |
+| Team-ESP getrennt | 0 % | 70 % | Teammitglieder werden gefiltert | 95 % |
+| Auflösungs- und DPI-Wechsel | 0 % | 85 % | bricht Overlay und W2S | 95 % |
+| Testbarkeit ohne Gefecht | 10 % | 40 % | nur zehn Rechenprüfungen | 90 % |
 | Diagnose | 88 % | 40 % | Vorteil bei uns | 95 % |
 
 ## Wo das Ziel über dem Kaufcheat liegt
@@ -70,10 +75,11 @@ Diese Bereiche sind mit dem vorhandenen Aufbau erreichbar, weil das
 Kaufcheat sie nur halb macht oder ganz lässt:
 
 - Varianz und Aussetzer: Kaufcheats zielen zu gleichmäßig
-- Restore auf allen Pfaden: dort oft nur ein Aus-Schalter
+- Restore auf allen Pfaden, inklusive Absturz
 - Diagnose: Prüflauf und Log statt Fehlercode
 - Sichtprüfung ohne PhysicsWorld-Abhängigkeit
 - Spectator-Erkennung mit Namen und Auto-Suspend
+- Testbarkeit: Kaufcheats liefern keine Prüfwerkzeuge mit
 - Offenheit: Offsets lesbar, selbst prüfbar
 
 ## Wo das Ziel knapp über dem Kaufcheat liegt
@@ -91,6 +97,13 @@ Die eingebaute Unauffälligkeit wird erst dann wirksam.
 ## Was sich nie verschiebt
 
 Support und Update-Tempo. Ohne Abo bleibt beides Handarbeit.
+
+## Was für Eigengebrauch wegfällt
+
+Der Cheat ist langfristig nur für eine Person. Deshalb bewusst nicht
+gebaut: Lizenzprüfung, Anmeldung, Nutzerverwaltung, Cloud-Configs,
+Loader-Pflicht, Packer. Das drückt den Vergleich nicht, weil es den
+Betrieb nicht betrifft — nur die Weitergabe.
 
 ## Wo wir strukturell vorn liegen
 
