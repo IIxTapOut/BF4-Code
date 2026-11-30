@@ -84,11 +84,32 @@ void Clamp(){
     cfg.vehFov=std::clamp(cfg.vehFov,5.f,90.f);cfg.vehRate=std::clamp(cfg.vehRate,10.f,400.f);
     cfg.vehSpd=std::clamp(cfg.vehSpd,50.f,1500.f);
     cfg.dmg=std::clamp(cfg.dmg,1.f,4.f);
+    if(!cfg.aimKey)cfg.aimKey=VK_XBUTTON1;
+    if(!cfg.panicKey)cfg.panicKey=VK_CAPITAL;
+    if(!cfg.menuKey)cfg.menuKey=VK_INSERT;
 }
 float RecFixS(){return cfg.recFix;}
 float SprFixS(){return cfg.sprFix;}
 const char*ProfFile(int i){static char b[16];sprintf_s(b,"bf_p%d.ini",i%3);return b;}
 const char*EdcName(int v){return v==0?"SICHER":v==1?"AUSGEW":v==2?"MASSIV":"?";}
+static const int kAimKeys[]={VK_XBUTTON1,VK_XBUTTON2,VK_MENU,VK_SHIFT,VK_CONTROL,'E'};
+static const int kPanicKeys[]={VK_CAPITAL,VK_F7,VK_F8,VK_F9,VK_F10};
+static const int kMenuKeys[]={VK_INSERT,VK_DELETE,VK_HOME,VK_F1,VK_F2};
+const char*KeyName(int v){
+    switch(v){
+    case VK_XBUTTON1:return "MAUS4";case VK_XBUTTON2:return "MAUS5";
+    case VK_MENU:return "ALT";case VK_SHIFT:return "SHIFT";case VK_CONTROL:return "STRG";
+    case 'E':return "E";case VK_CAPITAL:return "FESTSTELL";
+    case VK_F1:return "F1";case VK_F2:return "F2";case VK_F7:return "F7";
+    case VK_F8:return "F8";case VK_F9:return "F9";case VK_F10:return "F10";
+    case VK_INSERT:return "EINFG";case VK_DELETE:return "ENTF";case VK_HOME:return "POS1";
+    default:return "?";
+    }
+}
+void CycleKey(int*cur,const int*list,int n,int d){
+    int i=0;for(int j=0;j<n;++j)if(list[j]==*cur){i=j;break;}
+    i=(i+d+n*2)%n;*cur=list[i];
+}
 void ApplyPreset(){
     switch(cfg.edc){
     case 0:
@@ -111,12 +132,13 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
         RecFixS(),SprFixS(),cfg.recOn,cfg.sprOn,cfg.dmg,cfg.muzzle,cfg.edc,
-        cfg.vehAim,cfg.vehFov,cfg.vehRate,cfg.vehSpd,cfg.vehInf,cfg.dmgOn,cfg.qs,cfg.prof);
+        cfg.vehAim,cfg.vehFov,cfg.vehRate,cfg.vehSpd,cfg.vehInf,cfg.dmgOn,cfg.qs,cfg.prof,
+        cfg.aimKey,cfg.panicKey,cfg.menuKey);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -145,6 +167,8 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"vi"))cfg.vehInf=v;
         else if(!strcmp(k,"dmgon"))cfg.dmgOn=v;else if(!strcmp(k,"qs"))cfg.qs=v;
         else if(!strcmp(k,"prof"))cfg.prof=(int)v;
+        else if(!strcmp(k,"ak"))cfg.aimKey=(int)v;else if(!strcmp(k,"pk"))cfg.panicKey=(int)v;
+        else if(!strcmp(k,"mk"))cfg.menuKey=(int)v;
     }
     fclose(f);Clamp();
 }
@@ -699,7 +723,7 @@ int RunSelfTest(FILE*o){
 // ---------------- Menue ----------------
 struct Row{const char*lbl;int kind;void*p;float lo,hi,st;};
 std::vector<Row>gRows;int gSel=0;
-constexpr int kColRows=20;
+constexpr int kColRows=22;
 void BuildRows(){
     gRows.clear();
     gRows.push_back({"ESP",&cfg.esp,0});
@@ -738,6 +762,9 @@ void BuildRows(){
     gRows.push_back({"Druckstufe",&cfg.edc,5});
     gRows.push_back({"Profil",&cfg.prof,6});
     gRows.push_back({"Build markieren",&cfg.ctx,7});
+    gRows.push_back({"Aim-Taste",&cfg.aimKey,8});
+    gRows.push_back({"Panic-Taste",&cfg.panicKey,9});
+    gRows.push_back({"Menue-Taste",&cfg.menuKey,10});
     gRows.push_back({"Speichern",&cfg.prof,2});
     gRows.push_back({"Dump jetzt",&cfg.ctx,3});
     gRows.push_back({"Selbsttest",&cfg.aimKey,4});
@@ -766,6 +793,9 @@ void DrawMenu(HDC dc){
         else if(r.p==&cfg.fireMode)sprintf_s(v,"< %s >",cfg.fireMode==0?"MANUELL":cfg.fireMode==1?"TAP":"AUTO");
         else if(r.kind==5)sprintf_s(v,"< %s >",EdcName(cfg.edc));
         else if(r.kind==6)sprintf_s(v,"< %d >",cfg.prof+1);
+        else if(r.kind==8)sprintf_s(v,"< %s >",KeyName(cfg.aimKey));
+        else if(r.kind==9)sprintf_s(v,"< %s >",KeyName(cfg.panicKey));
+        else if(r.kind==10)sprintf_s(v,"< %s >",KeyName(cfg.menuKey));
         else if(r.kind==1)sprintf_s(v,"< %.2f >",*(float*)r.p);
         else if(r.kind>=2)sprintf_s(v,">");
         else sprintf_s(v,"%s",*(bool*)r.p?"AN":"AUS");
@@ -783,6 +813,9 @@ void ActIdx(int i){
     if(r.kind==5){cfg.edc=(cfg.edc+1)%3;ApplyPreset();return;}
     if(r.kind==6){SwitchProf(1);return;}
     if(r.kind==7){StoreBuild();return;}
+    if(r.kind==8){CycleKey(&cfg.aimKey,kAimKeys,6,1);return;}
+    if(r.kind==9){CycleKey(&cfg.panicKey,kPanicKeys,5,1);return;}
+    if(r.kind==10){CycleKey(&cfg.menuKey,kMenuKeys,5,1);return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -806,6 +839,9 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==5){cfg.edc=(cfg.edc+(d>0?1:2))%3;ApplyPreset();}
             else if(r.kind==6)SwitchProf(d>0?1:-1);
             else if(r.kind==7)StoreBuild();
+            else if(r.kind==8)CycleKey(&cfg.aimKey,kAimKeys,6,d>0?1:-1);
+            else if(r.kind==9)CycleKey(&cfg.panicKey,kPanicKeys,5,d>0?1:-1);
+            else if(r.kind==10)CycleKey(&cfg.menuKey,kMenuKeys,5,d>0?1:-1);
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;}
         }
@@ -894,7 +930,7 @@ int main(int argc,char**argv){
     wm.hCursor=LoadCursor(nullptr,IDC_ARROW);wm.hbrBackground=CreateSolidBrush(RGB(24,26,28));
     RegisterClassA(&wm);
     gMenu=CreateWindowExA(WS_EX_TOPMOST,"BFM","BF4",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU,
-        60,60,540,440,nullptr,nullptr,wm.hInstance,nullptr);
+        60,60,540,470,nullptr,nullptr,wm.hInstance,nullptr);
     BuildRows();ShowWindow(gMenu,SW_SHOW);
 
     gReady=true;
