@@ -321,6 +321,11 @@ V3 gAimPos{};
 char gSpecName[3][32]={};
 int gSpecNames=0;
 int gRayFail=0;
+bool gDmgAuto=false;
+float gLastPix=9999.f;
+bool gShotHead=false;
+float gRecAcc=0.f;
+int gLastShots=0;
 
 template<class T>T RD(uptr a){T v{};ReadProcessMemory(gH,(LPCVOID)a,&v,sizeof(T),nullptr);return v;}
 template<class T>void WR(uptr a,T v){WriteProcessMemory(gH,(LPVOID)a,&v,sizeof(T),nullptr);}
@@ -509,7 +514,6 @@ int WeaponClassOf(uptr sol){
     return Classify(b);
 }
 bool ReadName(uptr cp,char*out,int n){
-    if(!cfg.espName)return false;
     uptr p=RD<uptr>(cp+O.CP_Name);if(!Valid(p))return false;
     char buf[40]{};if(!ReadProcessMemory(gH,(LPCVOID)p,buf,n,nullptr))return false;
     int w=0;
@@ -539,13 +543,18 @@ bool TeleportTo(V3 p){
     if(Len(p)<100.f||Len(p)>20000.f)return false;
     WR<V3>(gLS+O.SE_Tf+0x30,p);
     WR<V3>(gLS+O.SE_Vel,V3{0,0,0});
+    Sleep(25);
+    if(!Valid(gLS))return true;
+    WR<V3>(gLS+O.SE_Tf+0x30,p);
+    WR<V3>(gLS+O.SE_Vel,V3{0,0,0});
     return true;
 }
 void FlyStep(const Ctx&c,DWORD dt){
     if(!cfg.fly||InVehicle(c))return;
     if(!(GetAsyncKeyState(cfg.flyKey)&0x8000))return;
+    if(dt>100)dt=100;
     V3 d=Dir(c.vp);V3 p=Feet(c.ls);
-    float s=cfg.flySpd*dt/1000.f;
+    float s=minf(cfg.flySpd*dt/1000.f,40.f);
     V3 q{p.x+d.x*s,p.y+d.y*s,p.z+d.z*s};
     if(Len(q)>100.f&&Len(q)<20000.f)WR<V3>(c.ls+O.SE_Tf+0x30,q);
 }
@@ -715,9 +724,11 @@ void AgeMem(){
 
 // ---------------- Ziel ----------------
 struct Cand{uptr cp,sol;V3 pos;float ang,dist,score;bool vis;};
+struct VisC{DWORD t;bool ok;};
 Cand gC[32];uptr gLocked=0;DWORD gSwitch=0,gKill=0;
 int gEngage=0;bool gSkip=false;float gVarFov=1.f,gVarSm=1.f;int gVarNoAim=5;
 struct Hum{uptr t=0;DWORD acq=0;int bone=8;};Hum gHum;
+std::map<uptr,VisC>gVisCache;
 
 void RollVar(){
     gVarFov=0.88f+Rnd()*0.25f;gVarSm=0.9f+Rnd()*0.3f;
@@ -759,16 +770,29 @@ int Build(const Ctx&c,int sw,int sh){
         POINT sp2;if(!W2S(p,c.vp,gSw,gSh,sp2))continue;
         float a=sqrtf((float)(sp2.x-ctr.x)*(sp2.x-ctr.x)+(float)(sp2.y-ctr.y)*(sp2.y-ctr.y))/Zoom(c.vp);
         if(a>fov)continue;
-        bool vis=true;
-        if(cfg.vis){
+        gC[n++]={cp,s,p,a,d,0.f,true};
+    }
+    if(cfg.vis&&n){
+        std::sort(gC,gC+n,[](const Cand&a,const Cand&b){return a.ang<b.ang;});
+        DWORD now=GetTickCount();int keep=0;
+        for(int i=0;i<n&&i<12;++i){
             ++gVisAll;
-            float tol=cfg.rayTol*(cfg.losStrict?1.f:1.6f);
-            vis=RayVis(c.eye,Bone(s,7),tol);
-            if(!vis)vis=RayVis(c.eye,Bone(s,8),tol);
-            if(!vis)continue;
-            ++gVisOk;
+            auto it=gVisCache.find(gC[i].sol);bool ok;
+            if(it!=gVisCache.end()&&now-it->second.t<100){ok=it->second.ok;}
+            else{
+                ok=(RD<BYTE>(gC[i].cp+O.CP_Vis)==1);
+                if(!ok){
+                    float tol=cfg.rayTol*(cfg.losStrict?1.f:1.6f);
+                    ok=RayVis(c.eye,Bone(gC[i].sol,7),tol);
+                    if(!ok)ok=RayVis(c.eye,Bone(gC[i].sol,8),tol);
+                }
+                gVisCache[gC[i].sol]={now,ok};
+            }
+            if(ok){gC[keep]=gC[i];++gVisOk;++keep;}
         }
-        gC[n++]={cp,s,p,a,d,0.f,vis};
+        n=keep;
+        for(auto it=gVisCache.begin();it!=gVisCache.end();)
+            if(now-it->second.t>1000)it=gVisCache.erase(it);else ++it;
     }
     for(int i=0;i<n;++i)gC[i].score=Score(gC[i]);
     return n;
@@ -786,7 +810,11 @@ Cand*Pick(int n){
 // ---------------- Feuer ----------------
 struct Fire{bool held=false;int shots=0;DWORD rel=0;};Fire gFire;
 bool PlayerFiring(){return (GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;}
-void PressF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONDOWN;SendInput(1,&i,sizeof i);gFire.held=true;gFire.shots=0;++cfg.shots;}
+void PressF(){
+    INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONDOWN;SendInput(1,&i,sizeof i);
+    gFire.held=true;gFire.shots=0;++cfg.shots;
+    gShotHead=(gHum.bone==8&&gLastPix<2.f);
+}
 void ReleaseF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONUP;SendInput(1,&i,sizeof i);gFire.held=false;gFire.rel=GetTickCount();}
 int Burst(int cls){switch(cls){case 1:return 8;case 2:return 5;case 3:return 1;default:return 4;}}
 
@@ -807,7 +835,8 @@ void VehTick(const Ctx&c){
         return;
     }
     gVehOk=true;
-    float leadSpd=cfg.vehSpd;
+    Ball ownBall=ResolveBall(c.ls);
+    float leadSpd=ownBall.ok?ownBall.spd:cfg.vehSpd;
     float dropK=air?0.f:1.f;
     if(cfg.vehRocket)leadSpd=cfg.rakSpd;
     uptr best=0;V3 bp{};float ba=1e9f;int cnt=0;
@@ -894,7 +923,8 @@ DWORD gPoll=0;
 void PollKills(uptr lp){
     DWORD n=GetTickCount();if(n-gPoll<500)return;gPoll=n;
     static int prev=0;int k=RD<int>(lp+O.CP_Kills);
-    if(k>prev){int d=k-prev;cfg.kills+=d;if(gHum.bone==8)cfg.hs+=d;gKill=n;if(cfg.hitSnd)Beep(1200,30);}
+    if(k>prev){int d=k-prev;cfg.kills+=d;if(gShotHead)cfg.hs+=d;gShotHead=false;
+        gKill=n;if(cfg.hitSnd)Beep(1200,30);}
     prev=k;
 }
 float HsR(){return cfg.kills?100.f*cfg.hs/cfg.kills:0.f;}
@@ -961,8 +991,9 @@ void DrawOverlay(HDC dc){
     HGDIOBJ of=SelectObject(dc,PickFont(dc));
     AgeMem();PollKills(c.lp);PollSpec(c);
     if(cfg.esp){
-        int drawn=0;
-        for(int i=0;i<64&&drawn<24;++i){
+        struct EspIt{uptr cp,s;float d,hp,mx;int cls;};
+        EspIt it[64];int n=0;
+        for(int i=0;i<64;++i){
             uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;
             uptr sp=RD<uptr>(cp+O.CP_SP);if(!VObj(sp))continue;
             bool same=(RD<int>(sp+O.SP_Team)==c.team);
@@ -971,9 +1002,16 @@ void DrawOverlay(HDC dc){
             uptr hc=RD<uptr>(s+O.SE_HP);if(!VObj(hc))continue;
             float hp=RD<float>(hc+O.HC_HP),mx=RD<float>(hc+O.HC_Max);
             if(hp<=0.f||mx<=0.f)continue;
+            V3 ft=Feet(s);float d=Dst(c.eye,ft);if(d>cfg.maxDist)continue;
             int cls=same?0:WeaponClassOf(s);
             if(cfg.cham)ChamApply(s,same?1:cls);
-            V3 hd=Bone(s,8),ft=Feet(s);float d=Dst(hd,ft);if(d>cfg.maxDist)continue;
+            it[n++]={cp,s,d,hp,mx,cls};
+        }
+        std::sort(it,it+n,[](const EspIt&a,const EspIt&b){return a.d<b.d;});
+        for(int q=0;q<n&&q<24;++q){
+            uptr cp=it[q].cp,s=it[q].s;float d=it[q].d,hp=it[q].hp,mx=it[q].mx;int cls=it[q].cls;
+            bool same=(cls==0);
+            V3 hd=Bone(s,8),ft=Feet(s);
             POINT a,b;bool onA=W2S(hd,c.vp,gSw,gSh,a),onB=W2S(ft,c.vp,gSw,gSh,b);
             if(!onA||!onB){
                 if(cfg.arrows){
@@ -1012,10 +1050,10 @@ void DrawOverlay(HDC dc){
                 int prev=-1;
                 for(int k=0;k<4;++k){
                     if(Dst(nb[k],ft)>2.4f)continue;
-                    POINT q;if(!W2S(nb[k],c.vp,gSw,gSh,q)){prev=-1;continue;}
-                    q.x+=ox;q.y+=oy;
+                    POINT q2;if(!W2S(nb[k],c.vp,gSw,gSh,q2)){prev=-1;continue;}
+                    q2.x+=ox;q2.y+=oy;
                     if(prev>=0){POINT r0;if(W2S(nb[prev],c.vp,gSw,gSh,r0)){r0.x+=ox;r0.y+=oy;
-                        MoveToEx(dc,r0.x,r0.y,nullptr);LineTo(dc,q.x,q.y);}}
+                        MoveToEx(dc,r0.x,r0.y,nullptr);LineTo(dc,q2.x,q2.y);}}
                     prev=k;
                 }
                 SelectObject(dc,op2);DeleteObject(sp2);
@@ -1037,7 +1075,6 @@ void DrawOverlay(HDC dc){
             int bh=(int)(h*(hp/mx));RECT rb{a.x-w-5,b.y-bh,a.x-w-2,b.y};
             HBRUSH hb=CreateSolidBrush(hp/mx<0.34f?RGB(255,150,60):RGB(230,60,60));FillRect(dc,&rb,hb);DeleteObject(hb);
             gMem[s]={hd,RD<V3>(s+O.SE_Vel),GetTickCount(),1.f};
-            ++drawn;
         }
     }
     if(cfg.worldEsp||cfg.vehEsp){
@@ -1092,8 +1129,11 @@ void DrawOverlay(HDC dc){
             bool same=(RD<int>(sp+O.SP_Team)==c.team);
             if(same&&!cfg.espTeam)continue;
             uptr ctl=RD<uptr>(cp+O.CP_Ctl);
-            bool air=VObj(ctl);
+            bool veh=VObj(ctl);
+            int vt=veh?RD<int>(ctl+O.CE_Type):0;
+            bool air=veh&&IsAir(vt),boat=veh&&IsBoat(vt);
             if(air&&!cfg.radarAir)continue;
+            if(boat&&!cfg.vehBoat)continue;
             uptr s=RD<uptr>(sp+O.SP_Soldier);if(!VObj(s))continue;
             V3 p=Feet(s);float dx=p.x-c.eye.x,dz=p.z-c.eye.z,dd=sqrtf(dx*dx+dz*dz);
             if(dd>cfg.radarRange)continue;
@@ -1102,6 +1142,7 @@ void DrawOverlay(HDC dc){
             if(hypotf((float)(px-cx),(float)(py-cy))>R-2)continue;
             SelectObject(dc,same?blue:red);
             if(air)Rectangle(dc,px-3,py-3,px+3,py+3);
+            else if(boat)Rectangle(dc,px-4,py-1,px+4,py+1);
             else Ellipse(dc,px-3,py-3,px+3,py+3);
             if(cfg.radarHeight){
                 float dy=p.y-c.eye.y;
@@ -1144,6 +1185,7 @@ void DrawOverlay(HDC dc){
         if(cfg.fly){SetTextColor(dc,RGB(180,255,180));TextOutA(dc,20+ox,yy+oy,"FLY",3);yy+=20;}
         if(gBuildChanged){SetTextColor(dc,RGB(255,120,120));TextOutA(dc,20+ox,yy+oy,"BUILD GEAENDERT",15);yy+=20;}
         if(cfg.cham){SetTextColor(dc,RGB(120,255,200));TextOutA(dc,20+ox,yy+oy,"CHAMS",5);yy+=20;}
+        if(gDmgAuto){SetTextColor(dc,RGB(255,200,120));TextOutA(dc,20+ox,yy+oy,"DMG AUTO AUS",12);yy+=20;}
         if(cfg.rec){SetTextColor(dc,RGB(255,150,220));TextOutA(dc,20+ox,yy+oy,"REC",3);}
         if(gToast[0]&&GetTickCount()-gToastAt<4000){SetTextColor(dc,RGB(255,140,140));TextOutA(dc,20+ox,gSh-40+oy,gToast,(int)strlen(gToast));}
     }
@@ -1258,6 +1300,8 @@ int RunProbe(){
                 sprintf_s(b,"%d",kl);PLine(f,"Kills",lp+O.CP_Kills,b,kl>=0&&kl<2000);
                 int spb=RD<BYTE>(lp+O.CP_Spawn);
                 sprintf_s(b,"%d",spb);PLine(f,"Spawn",lp+O.CP_Spawn,b,spb<=1);
+                int vfl=RD<BYTE>(lp+O.CP_Vis);
+                sprintf_s(b,"%d",vfl);PLine(f,"VisFlag",lp+O.CP_Vis,b,vfl<=1);
                 uptr sp=RD<uptr>(lp+O.CP_SP);
                 sprintf_s(b,"%p",(void*)sp);PLine(f,"SoldierPtr",lp+O.CP_SP,b,Valid(sp));
                 if(Valid(sp)){
@@ -1683,6 +1727,7 @@ DWORD WINAPI AimThread(LPVOID){
     DWORD lastMove=0,lastFly=0;
     DWORD nextTick=GetTickCount();
     DWORD trigAt=0;bool trigArmed=false;
+    int wrTick=0;
     while(true){
         if(cfg.frameHz){
             int iv=1000/cfg.frameHz;
@@ -1710,7 +1755,15 @@ DWORD WINAPI AimThread(LPVOID){
         Cand*t=Pick(n);
         if(!t){if(gFire.held)ReleaseF();trigArmed=false;continue;}
         gAimPos=t->pos;
-        if(!gEngage){RollVar();gHum.bone=PickBone();}
+        if(!gEngage){
+            RollVar();gHum.bone=PickBone();gHum.t=t->sol;gHum.acq=GetTickCount();
+            static DWORD govAt=0;
+            if(cfg.kills>=10&&GetTickCount()-govAt>20000){
+                govAt=GetTickCount();float hs=HsR();
+                if(hs>45.f&&cfg.headPct>20)cfg.headPct--;
+                else if(hs<32.f&&cfg.headPct<60)cfg.headPct++;
+            }
+        }
         ++gEngage;
         if(gSkip){if(gFire.held)ReleaseF();trigArmed=false;continue;}
         if(GetTickCount()-gHum.acq<(DWORD)cfg.react)continue;
@@ -1734,13 +1787,18 @@ DWORD WINAPI AimThread(LPVOID){
                 uptr wep=RD<uptr>(sw+O.SW_Wep);
                 if(VObj(wep)){
                     float r0=RD<float>(wep+0x2B0);
-                    if(r0>0.f&&r0<20.f)aim.y-=r0*cfg.recAmt*0.0174533f*30.f;
+                    if(r0>0.f&&r0<20.f&&gFire.shots>gLastShots)
+                        gRecAcc+=r0*(float)(gFire.shots-gLastShots);
+                    gLastShots=gFire.shots;
+                    gRecAcc*=0.94f;
+                    if(gRecAcc>0.01f)aim.y-=gRecAcc*cfg.recAmt*0.0174533f;
                 }
             }
         }
 
         POINT aimPx{};bool aimOn=W2S(aim,c.vp,gSw,gSh,aimPx);
         float pixErr=aimOn?hypotf((float)(aimPx.x-gSw/2),(float)(aimPx.y-gSh/2)):9999.f;
+        gLastPix=pixErr;
 
         float blend=idle?cfg.blendIdle:cfg.blendMove;
         if(gFire.held)blend=minf(blend,0.6f);
@@ -1751,11 +1809,17 @@ DWORD WINAPI AimThread(LPVOID){
             if(pixErr<6.f)blend*=0.55f;
         }
 
-        if(cfg.writeMode&&gAngleOk){
-            V3 off{jx*0.02f,jy*0.02f,0.f};
-            AimAngles(c.ls,org,{aim.x+off.x,aim.y+off.y,aim.z},blend,900.f);
-        }else{
-            if(aimOn)AimMouse((float)(aimPx.x-gSw/2)+jx,(float)(aimPx.y-gSh/2)+jy,Zoom(c.vp));
+        bool mousePath=(!cfg.writeMode)||(!gAngleOk)||gSuspend;
+        float dead=0.35f*Zoom(c.vp);
+        bool writeOk=(pixErr>dead);
+        if(gSuspend){++wrTick;if(wrTick&1)writeOk=false;}
+        if(writeOk){
+            if(!mousePath){
+                V3 off{jx*0.02f,jy*0.02f,0.f};
+                AimAngles(c.ls,org,{aim.x+off.x,aim.y+off.y,aim.z},blend,900.f);
+            }else if(aimOn){
+                AimMouse((float)(aimPx.x-gSw/2)+jx,(float)(aimPx.y-gSh/2)+jy,Zoom(c.vp));
+            }
         }
 
         bool conv=pixErr<(float)cfg.trigPx;
@@ -1834,8 +1898,13 @@ int main(int argc,char**argv){
         if(tk&&!lastT){if(TeleportTo(gAimPos))Toast("Teleport");else Toast("kein Ziel");}
         lastT=tk;
         if(cfg.specAuto){
-            if(gSpec>0&&GetTickCount()-gSpecSeen<3000)cfg.vis=true;
-            else if(gSpec==0&&GetTickCount()-gSpecSeen>10000)cfg.vis=false;
+            if(gSpec>0&&GetTickCount()-gSpecSeen<3000){
+                cfg.vis=true;
+                if(cfg.dmgOn&&!gDmgAuto){cfg.dmgOn=false;gDmgAuto=true;RestoreAll();}
+            }else if(gSpec==0&&GetTickCount()-gSpecSeen>10000){
+                cfg.vis=false;
+                if(gDmgAuto){cfg.dmgOn=true;gDmgAuto=false;}
+            }
         }
         gSuspend=cfg.specSuspend&&gSpec>0&&GetTickCount()-gSpecSeen<5000;
         InvalidateRect(gOver,nullptr,FALSE);
