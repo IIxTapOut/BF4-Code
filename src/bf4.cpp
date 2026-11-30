@@ -38,7 +38,7 @@ inline float Wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
 inline float Rnd(){return (rand()%1000)/1000.f;}
 
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.2";
+static const char kVer[]="0.9.3";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
@@ -91,6 +91,7 @@ struct Cfg{
     bool cham=false,vehEsp=false,vehRocket=false,vehBoat=false,vehAir=false;
     bool specSuspend=false,fly=false,kpm=false,report=true,losStrict=true;
     bool autoProf=false,trend=true,dmgSafe=true;
+    bool threat=false,gadget=false,ghost=false;
     int aimMode=2,writeMode=1,ctx=0,fireMode=0,boxStyle=0,boneSel=0,frameHz=0;
     float fov=110.f,smooth=8.f,maxDist=400.f,jitter=1.5f,blendIdle=0.9f,blendMove=0.5f;
     float rayTol=1.2f,radarRange=80.f,radarZoom=1.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
@@ -147,6 +148,7 @@ const char*EdcName(int v){return v==0?"SICHER":v==1?"AUSGEW":v==2?"MASSIV":"?";}
 const char*LogName(int v){return v==0?"STILL":v==1?"NORMAL":v==2?"ALLES":"?";}
 const char*BoxName(int v){return v==0?"ECKEN":v==1?"VOLL":v==2?"UMRISS":"?";}
 const char*BoneName(int v){return v==0?"AUTO":v==1?"KOPF":v==2?"BRUST":"BECKEN";}
+const char*ClsTag(int v){return v==1?"SMG":v==2?"AR":v==3?"SR":"--";}
 static const int kAimKeys[]={VK_XBUTTON1,VK_XBUTTON2,VK_MENU,VK_SHIFT,VK_CONTROL,'E'};
 static const int kPanicKeys[]={VK_CAPITAL,VK_F7,VK_F8,VK_F9,VK_F10};
 static const int kMenuKeys[]={VK_INSERT,VK_DELETE,VK_HOME,VK_F1,VK_F2};
@@ -199,7 +201,7 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\ndms=%d\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\ndms=%d\nthr=%d\ngdg=%d\ngho=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
@@ -213,7 +215,7 @@ void SaveCfgTo(const char*path){
         cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2],
         cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd,
         cfg.specSuspend,cfg.fly,cfg.flyKey,cfg.flySpd,cfg.tpKey,cfg.kpm,cfg.report,cfg.losStrict,
-        cfg.autoProf,cfg.trend,cfg.dmgSafe);
+        cfg.autoProf,cfg.trend,cfg.dmgSafe,cfg.threat,cfg.gadget,cfg.ghost);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -274,6 +276,8 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"rep"))cfg.report=v;else if(!strcmp(k,"lst"))cfg.losStrict=v;
         else if(!strcmp(k,"ap"))cfg.autoProf=v;else if(!strcmp(k,"trn"))cfg.trend=v;
         else if(!strcmp(k,"dms"))cfg.dmgSafe=v;
+        else if(!strcmp(k,"thr"))cfg.threat=v;else if(!strcmp(k,"gdg"))cfg.gadget=v;
+        else if(!strcmp(k,"gho"))cfg.ghost=v;
     }
     fclose(f);Clamp();
 }
@@ -610,7 +614,8 @@ bool ReadName(uptr cp,char*out,int n){
     }
     out[w]=0;return w>0;
 }
-void ChamApply(uptr s,int cls){
+// A3: zwei Stufen, verdeckt gedaempft, sichtbar voll
+void ChamApply(uptr s,int cls,bool muted){
     if(!cfg.cham)return;
     uptr m=RD<uptr>(s+O.SE_Mat);if(!VObj(m))return;
     uptr a=m+O.MAT_Base;
@@ -621,7 +626,9 @@ void ChamApply(uptr s,int cls){
         gCham[m]=cur;
     }
     COLORREF c=ClassColor(cls);
-    uint32_t v=((uint32_t)255<<24)|((uint32_t)GetRValue(c)<<16)|((uint32_t)GetGValue(c)<<8)|(uint32_t)GetBValue(c);
+    float k=muted?0.45f:1.f;
+    uint32_t v=((uint32_t)(muted?150:255)<<24)
+        |((uint32_t)(GetRValue(c)*k)<<16)|((uint32_t)(GetGValue(c)*k)<<8)|(uint32_t)(GetBValue(c)*k);
     if(RD<uint32_t>(a)!=v)WR<uint32_t>(a,v);
 }
 
@@ -915,11 +922,38 @@ int PickBone(){
     if(r<(int)(hp*gVarFov+45))return 7;
     return 2;
 }
-inline float Score(const Cand&c){
+// A2: Bedrohung aus Blickachse, Zeit bis zum Kill, Klassenwichtung, Nachladezustand
+inline float Threat(const Cand&c,const Ctx&ctx){
+    V3 a=RD<V3>(c.sol+O.SE_Ang);
+    float cy=cosf(a.y),sy=sinf(a.y);
+    V3 dir{sinf(a.x)*cy,-sy,cosf(a.x)*cy};
+    V3 toUs{ctx.eye.x-c.pos.x,ctx.eye.y-c.pos.y,ctx.eye.z-c.pos.z};
+    float l=maxf(Len(toUs),0.001f);
+    toUs={toUs.x/l,toUs.y/l,toUs.z/l};
+    float dot=dir.x*toUs.x+dir.y*toUs.y+dir.z*toUs.z;
+    float t=0.f;
+    if(dot>0.90f)t-=38.f;        // zielt auf uns
+    else if(dot>0.70f)t-=14.f;
+    else if(dot<0.f)t+=12.f;     // schaut weg
+    float spd=520.f;
+    int cls=WeaponClassOf(c.sol);
+    if(cls==1)spd=380.f;else if(cls==3)spd=750.f;
+    float ttk=c.dist/spd;        // grobe Zeit bis zum Schuss
+    t+=ttk*40.f;
+    if(cls==3&&c.dist>120.f)t-=20.f;
+    uptr sw=RD<uptr>(c.sol+O.SE_Wep);
+    if(VObj(sw)){
+        uptr wp=RD<uptr>(sw+O.SW_Wep);
+        if(VObj(wp)){int am=RD<int>(wp+O.WE_Ammo);if(am==0)t+=18.f;}
+    }
+    return t;
+}
+inline float Score(const Cand&c,const Ctx&ctx){
     float s=c.ang+c.dist*0.15f;
     if(c.dist<60.f)s-=25.f;
     if(!c.vis)s+=18.f;
     if(c.sol==gLocked)s*=0.72f;
+    if(cfg.threat)s+=Threat(c,ctx);
     return s;
 }
 bool MaySwitch(DWORD n){return n-gKill>=300&&n-gSwitch>=200;}
@@ -963,7 +997,7 @@ int Build(const Ctx&c,int sw,int sh){
         for(auto it=gVisCache.begin();it!=gVisCache.end();)
             if(now-it->second.t>1000)it=gVisCache.erase(it);else ++it;
     }
-    for(int i=0;i<n;++i)gC[i].score=Score(gC[i]);
+    for(int i=0;i<n;++i)gC[i].score=Score(gC[i],c);
     return n;
 }
 Cand*Pick(int n){
@@ -991,6 +1025,7 @@ int Burst(int cls){switch(cls){case 1:return 8;case 2:return 5;case 3:return 1;d
 bool gVehOk=true;DWORD gVehWarn=0;
 bool IsAir(int t){return t>=100&&t<400;}
 bool IsBoat(int t){return t>=400&&t<600;}
+bool IsGadget(int t){return t>=600&&t<1400;}
 // B3: Turmlayout je Typ, Vorzeichen und Nachlauf
 struct Turret{float yawSign,pitchSign;bool lead;};
 Turret TurretOf(int t){
@@ -1167,6 +1202,8 @@ COLORREF ClassColor(int cls){
     default:return RGB(200,200,200);
     }
 }
+// A4: Reichweitenband je Klasse
+float ClsRange(int cls){switch(cls){case 1:return 40.f;case 3:return 400.f;case 2:return 130.f;default:return 100.f;}}
 void Corners(HDC dc,int l,int t,int r,int b){
     int len=maxf(4.f,minf((r-l)*0.25f,14.f));
     MoveToEx(dc,l,t,nullptr);LineTo(dc,l+len,t);
@@ -1186,13 +1223,27 @@ void Arrow(HDC dc,int x,int y,float ang){
     POINT p[3]={{tx,ty},{lx,ly},{rx,ry}};
     Polygon(dc,p,3);
 }
+// A5: Geist eines zuletzt gesehenen Ziels
+void DrawGhost(HDC dc,const Mem&m,int ox,int oy,const Ctx&c){
+    POINT q;if(!W2S(m.p,c.vp,gSw,gSh,q))return;
+    q.x+=ox;q.y+=oy;
+    int a=(int)(70+150*m.conf);
+    POINT d[4]={{q.x,q.y-6},{q.x+5,q.y},{q.x,q.y+6},{q.x-5,q.y}};
+    HPEN pen=CreatePen(PS_SOLID,1,RGB(110,110,a>200?200:a));
+    HGDIOBJ op=SelectObject(dc,pen);
+    SelectObject(dc,GetStockObject(NULL_BRUSH));
+    Polygon(dc,d,4);
+    SelectObject(dc,op);DeleteObject(pen);
+    char t[12];sprintf_s(t,"%.0fs",m.conf*8.f);
+    SetTextColor(dc,RGB(120,120,150));TextOutA(dc,q.x+7,q.y-6,t,(int)strlen(t));
+}
 void DrawOverlay(HDC dc){
     Ctx c;if(!gReady||!Fetch(c))return;
     int ox=cfg.ovX,oy=cfg.ovY;
     HGDIOBJ of=SelectObject(dc,PickFont(dc));
     AgeMem();PollKills(c.lp);PollSpec(c);
     if(cfg.esp){
-        struct EspIt{uptr cp,s;float d,hp,mx;int cls;};
+        struct EspIt{uptr cp,s;float d,hp,mx;int cls;bool vis;};
         EspIt it[64];int n=0;
         for(int i=0;i<64;++i){
             uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;
@@ -1205,8 +1256,9 @@ void DrawOverlay(HDC dc){
             if(hp<=0.f||mx<=0.f)continue;
             V3 ft=Feet(s);float d=Dst(c.eye,ft);if(d>cfg.maxDist)continue;
             int cls=same?0:WeaponClassOf(s);
-            if(cfg.cham)ChamApply(s,same?1:cls);
-            it[n++]={cp,s,d,hp,mx,cls};
+            bool vis=(RD<BYTE>(cp+O.CP_Vis)==1);
+            if(cfg.cham)ChamApply(s,same?1:cls,!vis);
+            it[n++]={cp,s,d,hp,mx,cls,vis};
         }
         std::sort(it,it+n,[](const EspIt&a,const EspIt&b){return a.d<b.d;});
         for(int q=0;q<n&&q<24;++q){
@@ -1264,18 +1316,66 @@ void DrawOverlay(HDC dc){
                 char nm[24];if(ReadName(cp,nm,24))sprintf_s(t,"%s",nm);
             }
             if(cfg.espIcon){
-                char ic=cls==1?'P':cls==3?'S':cls==2?'A':'?';
+                char ic[8];sprintf_s(ic,"%s",ClsTag(cls));
                 size_t n2=strlen(t);
-                if(n2<40)sprintf_s(t+n2,48-n2," %c",ic);
+                if(n2<40)sprintf_s(t+n2,48-n2," %s",ic);
             }
             if(t[0]){SetTextColor(dc,col);TextOutA(dc,a.x-w,a.y-cfg.ovFont-2,t,(int)strlen(t));}
             char ds[32];sprintf_s(ds,"%dm",(int)d);
             SetTextColor(dc,RGB(210,210,210));TextOutA(dc,a.x-w,b.y+2,ds,(int)strlen(ds));
+            // A4: Reichweitenband, gruen solange in Reichweite, rot darueber
+            if(cfg.espIcon){
+                float rg=ClsRange(cls);
+                int bw=(int)std::clamp(28.f*(d/rg),4.f,28.f);
+                RECT brc{a.x-w,b.y+2+cfg.ovFont+1,a.x-w+bw,b.y+4+cfg.ovFont+1};
+                HBRUSH bb=CreateSolidBrush(d>rg?RGB(200,80,80):RGB(110,190,120));
+                FillRect(dc,&brc,bb);DeleteObject(bb);
+            }
             if(cfg.espHpNum){char hs[16];sprintf_s(hs,"%.0f",hp);
                 SetTextColor(dc,RGB(240,120,120));TextOutA(dc,a.x+w+4,b.y-cfg.ovFont,hs,(int)strlen(hs));}
             int bh=(int)(h*(hp/mx));RECT rb{a.x-w-5,b.y-bh,a.x-w-2,b.y};
             HBRUSH hb=CreateSolidBrush(hp/mx<0.34f?RGB(255,150,60):RGB(230,60,60));FillRect(dc,&rb,hb);DeleteObject(hb);
             gMem[s]={hd,RD<V3>(s+O.SE_Vel),GetTickCount(),1.f};
+        }
+    }
+    // A1: Gadgets und Minen, nur scharfe mit Radiuskreis
+    if(cfg.gadget){
+        for(int i=0;i<64;++i){
+            uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;
+            uptr ctl=RD<uptr>(cp+O.CP_Ctl);if(!VObj(ctl))continue;
+            int et=RD<int>(ctl+O.CE_Type);
+            if(!IsGadget(et))continue;
+            uptr sp=RD<uptr>(cp+O.CP_SP);if(!VObj(sp))continue;
+            if(cfg.team&&RD<int>(sp+O.SP_Team)==c.team)continue;
+            float hp=RD<float>(ctl+O.CE_HP);
+            V3 p=RD<V3>(ctl+O.CE_Tf+0x30);
+            POINT q;if(!W2S(p,c.vp,gSw,gSh,q))continue;
+            q.x+=ox;q.y+=oy;
+            bool armed=hp>0.f;
+            COLORREF col=armed?RGB(255,120,80):RGB(130,130,130);
+            HPEN pen=CreatePen(PS_SOLID,1,col);HGDIOBJ op=SelectObject(dc,pen);
+            SelectObject(dc,GetStockObject(NULL_BRUSH));
+            if(armed){
+                POINT a2,b2;
+                if(W2S({p.x-6.f,p.y,p.z},c.vp,gSw,gSh,a2)&&W2S({p.x+6.f,p.y,p.z},c.vp,gSw,gSh,b2)){
+                    a2.x+=ox;a2.y+=oy;b2.x+=ox;b2.y+=oy;
+                    int rr=(b2.x-a2.x)/2;
+                    if(rr>3&&rr<400)Ellipse(dc,q.x-rr,q.y-rr/3,q.x+rr,q.y+rr/3);
+                }
+            }
+            Rectangle(dc,q.x-5,q.y-3,q.x+5,q.y+3);
+            char t[24];sprintf_s(t,armed?"G%d":"G%d aus",et);
+            SetTextColor(dc,col);TextOutA(dc,q.x-16,q.y-14,t,(int)strlen(t));
+            SelectObject(dc,op);DeleteObject(pen);
+        }
+    }
+    // A5: Geister aus dem Gedaechtnis, nur wo kein frisches Ziel steht
+    if(cfg.ghost){
+        DWORD nw=GetTickCount();
+        for(auto&kv:gMem){
+            if(nw-kv.second.seen<120)continue;
+            if(kv.second.conf<=0.02f)continue;
+            DrawGhost(dc,kv.second,ox,oy,c);
         }
     }
     if(cfg.worldEsp||cfg.vehEsp){
@@ -1288,6 +1388,7 @@ void DrawOverlay(HDC dc){
             s2.x+=ox;s2.y+=oy;
             float hp=RD<float>(ctl+O.CE_HP);
             int et=RD<int>(ctl+O.CE_Type);
+            if(IsGadget(et))continue;
             COLORREF col=hp<=0.f?RGB(140,140,140):(hp<35.f?RGB(255,140,60):RGB(255,170,60));
             HPEN pen=CreatePen(PS_SOLID,cfg.vehEsp?2:1,col);HGDIOBJ op=SelectObject(dc,pen);
             HGDIOBJ ob=SelectObject(dc,GetStockObject(NULL_BRUSH));
@@ -1345,13 +1446,17 @@ void DrawOverlay(HDC dc){
             if(air)Rectangle(dc,px-3,py-3,px+3,py+3);
             else if(boat)Rectangle(dc,px-4,py-1,px+4,py+1);
             else Ellipse(dc,px-3,py-3,px+3,py+3);
+            // A6: Hoehenleiter statt Dreieck
             if(cfg.radarHeight){
                 float dy=p.y-c.eye.y;
-                if(fabsf(dy)>2.f){
-                    POINT t3[3];
-                    if(dy>0){t3[0]={px,py-7};t3[1]={px-3,py-3};t3[2]={px+3,py-3};}
-                    else{t3[0]={px,py+7};t3[1]={px-3,py+3};t3[2]={px+3,py+3};}
-                    Polygon(dc,t3,3);
+                if(fabsf(dy)<0.5f){
+                    MoveToEx(dc,px-2,py,nullptr);LineTo(dc,px+2,py);
+                }else{
+                    int cnt=(int)(fabsf(dy)/4.f)+1;if(cnt>3)cnt=3;
+                    for(int t2=0;t2<cnt;++t2){
+                        int yy=(dy>0)?py-5-t2*3:py+5+t2*3;
+                        MoveToEx(dc,px-2,yy,nullptr);LineTo(dc,px+2,yy);
+                    }
                 }
             }
         }
@@ -1500,7 +1605,7 @@ int RunProbe(){
                 sprintf_s(b,"%p",(void*)ctl);PLine(f,"Controllable",lp+O.CP_Ctl,b,true);
                 if(VObj(ctl)){
                     int vt=RD<int>(ctl+O.CE_Type);
-                    sprintf_s(b,"%d",vt);PLine(f,"VehType",ctl+O.CE_Type,b,vt>=0&&vt<600);
+                    sprintf_s(b,"%d",vt);PLine(f,"VehType",ctl+O.CE_Type,b,vt>=0&&vt<1400);
                     float chp=RD<float>(ctl+O.CE_HP);
                     sprintf_s(b,"%.1f",chp);PLine(f,"VehHP",ctl+O.CE_HP,b,chp>=0.f&&chp<=100.f);
                     V3 ct=RD<V3>(ctl+O.CE_Tf+0x30);float ctl2=Len(ct);
@@ -1632,7 +1737,9 @@ int RunSelfTest(FILE*o){
     T(RecFactor(2)>0.f&&RecFactor(2)<=1.f,"recfaktor");
     T(SprFactor(2)>0.f&&SprFactor(2)<=1.f,"sprfaktor");
     T(DmgMedian(1)<DmgMedian(2)&&DmgMedian(2)<DmgMedian(3),"dmgmedian");
+    T(ClsRange(1)<ClsRange(2)&&ClsRange(2)<ClsRange(3),"klassenreichweite");
     T(IsAir(150)&&!IsAir(20)&&IsBoat(450)&&!IsBoat(20),"fahrzeugtyp");
+    T(IsGadget(700)&&!IsGadget(150),"gadgettyp");
     T(IsAir(99)==false&&IsBoat(600)==false,"typgrenzen");
     T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
@@ -1679,6 +1786,8 @@ void BuildRows(){
     Add("Self-Info",&cfg.self,0,0);
     Add("Teamfilter",&cfg.team,0,0);
     Add("Welt-ESP",&cfg.worldEsp,0,0);
+    Add("Gadget-ESP",&cfg.gadget,0,0);
+    Add("Geister",&cfg.ghost,0,0);
     Add("Sichtpruefung",&cfg.vis,0,0);
     Add("Boxstil",&cfg.boxStyle,21,0);
     Add("Namen",&cfg.espName,0,0);
@@ -1701,6 +1810,7 @@ void BuildRows(){
     Add("Aim-Modus",&cfg.aimMode,0,1);
     Add("Pfad",&cfg.writeMode,0,1);
     Add("Feuer-Modus",&cfg.fireMode,0,1);
+    Add("Bedrohung zuerst",&cfg.threat,0,1);
     Add("Knochen",&cfg.boneSel,22,1);
     Add("FOV",&cfg.fov,1,1,60,300,5);
     Add("Smooth",&cfg.smooth,1,1,1,15,0.5f);
