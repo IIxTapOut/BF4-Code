@@ -37,6 +37,13 @@ inline float minf(float a,float b){return a<b?a:b;}
 inline float Wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
 inline float Rnd(){return (rand()%1000)/1000.f;}
 
+// Version fuer die Buildmarke (Stufe C9)
+static const char kVer[]="0.9.1";
+
+float HsR();
+bool RayVis(V3 from,V3 to,float tol);
+bool GroundSnap(V3&p,float maxDrop);
+
 namespace O{
 uptr CGC=0x68,GR=0x90,PM_Local=0x08,PM_Players=0x8C0,CP_SP=0x58,CP_Ctl=0x580;
 uptr CP_Vis=0x1B0,CP_Spawn=0x1B4,CP_Kills=0x1A0;
@@ -81,6 +88,7 @@ struct Cfg{
     bool trig=false,ammoGuard=true,recComp=false,fitts=false,fatigue=false,visTol=false;
     bool cham=false,vehEsp=false,vehRocket=false,vehBoat=false,vehAir=false;
     bool specSuspend=false,fly=false,kpm=false,report=true,losStrict=true;
+    bool autoProf=false,trend=true;
     int aimMode=2,writeMode=1,ctx=0,fireMode=0,boxStyle=0,boneSel=0,frameHz=0;
     float fov=110.f,smooth=8.f,maxDist=400.f,jitter=1.5f,blendIdle=0.9f,blendMove=0.5f;
     float rayTol=1.2f,radarRange=80.f,radarZoom=1.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
@@ -189,7 +197,7 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
@@ -202,7 +210,8 @@ void SaveCfgTo(const char*path){
         cfg.overshoot,cfg.fatigue,cfg.fatigueMin,cfg.visTol,cfg.boneSel,cfg.frameHz,
         cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2],
         cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd,
-        cfg.specSuspend,cfg.fly,cfg.flyKey,cfg.flySpd,cfg.tpKey,cfg.kpm,cfg.report,cfg.losStrict);
+        cfg.specSuspend,cfg.fly,cfg.flyKey,cfg.flySpd,cfg.tpKey,cfg.kpm,cfg.report,cfg.losStrict,
+        cfg.autoProf,cfg.trend);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -261,6 +270,7 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"flk"))cfg.flyKey=(int)v;else if(!strcmp(k,"fls"))cfg.flySpd=v;
         else if(!strcmp(k,"tpk"))cfg.tpKey=(int)v;else if(!strcmp(k,"kpm"))cfg.kpm=v;
         else if(!strcmp(k,"rep"))cfg.report=v;else if(!strcmp(k,"lst"))cfg.losStrict=v;
+        else if(!strcmp(k,"ap"))cfg.autoProf=v;else if(!strcmp(k,"trn"))cfg.trend=v;
     }
     fclose(f);Clamp();
 }
@@ -327,6 +337,7 @@ bool gShotHead=false;
 float gRecAcc=0.f;
 int gLastShots=0;
 DWORD gLostAt=0;
+V3 gFlyPos{};
 
 template<class T>T RD(uptr a){T v{};ReadProcessMemory(gH,(LPCVOID)a,&v,sizeof(T),nullptr);return v;}
 template<class T>void WR(uptr a,T v){WriteProcessMemory(gH,(LPVOID)a,&v,sizeof(T),nullptr);}
@@ -334,7 +345,30 @@ inline bool Valid(uptr a){return a>0x10000&&a<0x7FFFFFFFFFFFULL;}
 inline bool VObj(uptr o){if(!Valid(o))return false;uptr vt=RD<uptr>(o);return vt>=gBase&&vt<gBase+gSize;}
 
 struct Saved{uptr a;float v;};std::vector<Saved>gSaved;uptr gLastWep=0;
-void RestoreAll(){for(auto&s:gSaved)WR<float>(s.a,s.v);gSaved.clear();gLastWep=0;}
+
+// Stufe C1: Dirty-Marke, damit ein harter Kill nicht still Werte stehen laesst
+void DirtySave(){
+    if(gSaved.empty()){DeleteFileA("bf_dirty.txt");return;}
+    FILE*f=nullptr;if(fopen_s(&f,"bf_dirty.txt","w"))return;
+    fprintf(f,"base=%p ver=%s\n",(void*)gBase,kVer);
+    for(auto&s:gSaved)fprintf(f,"%llX %.6f\n",(unsigned long long)(s.a-gBase),s.v);
+    fclose(f);
+}
+void DirtyLoad(){
+    if(!gBase)return;
+    FILE*f=nullptr;if(fopen_s(&f,"bf_dirty.txt","r"))return;
+    char ln[80];unsigned long long off;float v;
+    if(!fgets(ln,sizeof ln,f)){fclose(f);return;}
+    unsigned long long b=0;char ver[32]="";
+    if(sscanf_s(ln,"base=%llX ver=%31s",&b,ver,(unsigned)sizeof ver)!=2){fclose(f);return;}
+    if(b!=(unsigned long long)gBase){fclose(f);Log(L_WARN,"Dirty-Marke passt nicht zum Modul");return;}
+    int n=0;
+    while(fscanf_s(f,"%llX %f\n",&off,&v)==2){WR<float>((uptr)(gBase+off),v);++n;}
+    fclose(f);
+    if(n)Log(L_WARN,"%d alte Werte aus Dirty-Marke zurueckgeschrieben",n);
+}
+
+void RestoreAll(){for(auto&s:gSaved)WR<float>(s.a,s.v);gSaved.clear();gLastWep=0;DirtySave();}
 
 std::map<uptr,uint32_t>gCham;
 void ChamRestore(){
@@ -342,6 +376,7 @@ void ChamRestore(){
     gCham.clear();
 }
 
+void ReportTrend();
 void ReportSession(){
     if(!cfg.report||!gStarted)return;
     float min=(GetTickCount()-gStarted)/60000.f;
@@ -351,6 +386,30 @@ void ReportSession(){
         t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,min,cfg.kills,cfg.hs,HsR(),
         min>0.1f?cfg.kills/min:0.f,cfg.shots);
     fclose(f);
+    if(cfg.trend)ReportTrend();
+}
+
+// Stufe C8: Auswertung des Sitzungsberichts statt Rohdatei
+void ReportTrend(){
+    FILE*f=nullptr;if(fopen_s(&f,"bf_session.txt","r"))return;
+    float hs[6]={},kp[6]={};int n=0;char line[256];
+    while(fgets(line,sizeof line,f)){
+        float mi=0,h=0,k=0;int ki=0;
+        if(sscanf_s(line,"%*d-%*d-%*d %*d:%*d %f min %d kills %*d kopf %f%% hs %f kpm",&mi,&ki,&h,&k)!=4)continue;
+        if(n<6){hs[n]=h;kp[n]=k;++n;}
+        else{for(int i=1;i<6;++i){hs[i-1]=hs[i];kp[i-1]=kp[i];}hs[5]=h;kp[5]=k;}
+    }
+    fclose(f);
+    if(n<3)return;
+    float ah=0,ak=0;int m=n<6?n:6;
+    for(int i=0;i<m-1;++i){ah+=hs[i];ak+=kp[i];}
+    ah/=(float)(m-1);ak/=(float)(m-1);
+    FILE*o=nullptr;if(fopen_s(&o,"bf_trend.txt","w"))return;
+    fprintf(o,"Runden: %d\nSchnitt HS %.1f%%  KPM %.2f\nLetzte HS %.1f%%  KPM %.2f\n",m,ah,ak,hs[m-1],kp[m-1]);
+    if(hs[m-1]>ah+8.f)fprintf(o,"WARNUNG HS-Rate steigt, Governor und Damage pruefen\n");
+    if(kp[m-1]<ak*0.7f&&ak>0.2f)fprintf(o,"WARNUNG KPM faellt, Reaktion und Totzone pruefen\n");
+    if(hs[m-1]<ah-8.f)fprintf(o,"Hinweis HS-Rate faellt, Kopfanteil zu niedrig\n");
+    fclose(o);
 }
 
 LONG WINAPI CrashFilter(EXCEPTION_POINTERS*ep){
@@ -368,7 +427,10 @@ void UpdateScreen(){
     int w=gMon.right-gMon.left,h=gMon.bottom-gMon.top;
     if(w<320||h<240)return;
     gSw=w;gSh=h;
-    if(gOver)SetWindowPos(gOver,HWND_TOPMOST,gMon.left,gMon.top,w,h,SWP_NOACTIVATE|SWP_NOZORDER);
+    if(gOver){
+        SetWindowPos(gOver,HWND_TOPMOST,gMon.left,gMon.top,w,h,SWP_NOACTIVATE|SWP_NOZORDER);
+        if(cfg.streamproof)SetWindowDisplayAffinity(gOver,WDA_EXCLUDEFROMCAPTURE);
+    }
 }
 
 bool ResolveMod(){
@@ -400,14 +462,18 @@ DWORD BuildStamp(){
 bool gBuildChanged=false;DWORD gBuild=0;
 void CheckBuild(){
     gBuild=BuildStamp();
-    FILE*f=nullptr;DWORD old=0;
-    if(!fopen_s(&f,"bf_build.txt","r")){if(fscanf_s(f,"%lu",&old)!=1)old=0;fclose(f);}
+    FILE*f=nullptr;char ver[32]="";DWORD old=0;
+    if(!fopen_s(&f,"bf_build.txt","r")){
+        if(fscanf_s(f,"%31s %lu",ver,(unsigned)sizeof ver,&old)!=2)old=0;
+        fclose(f);
+    }
     if(!old||!gBuild)return;
     if(old!=gBuild){gBuildChanged=true;Log(L_WARN,"Spielbuild geaendert, Offsets pruefen");}
+    else if(ver[0]&&strcmp(ver,kVer)){gBuildChanged=true;Log(L_WARN,"Andere Cheatversion markiert (%s gegen %s)",ver,kVer);}
 }
 void StoreBuild(){
     FILE*f=nullptr;if(fopen_s(&f,"bf_build.txt","w"))return;
-    fprintf(f,"%lu\n",BuildStamp());fclose(f);gBuildChanged=false;
+    fprintf(f,"%s %lu\n",kVer,BuildStamp());fclose(f);gBuildChanged=false;
 }
 static const char*kCgcSigs[]={
     "48 8B 0D ? ? ? ? 48 8B 01 FF 50 20",
@@ -539,25 +605,47 @@ void ChamApply(uptr s,int cls){
     uint32_t v=((uint32_t)255<<24)|((uint32_t)GetRValue(c)<<16)|((uint32_t)GetGValue(c)<<8)|(uint32_t)GetBValue(c);
     if(RD<uint32_t>(a)!=v)WR<uint32_t>(a,v);
 }
+
+// Stufe C2: Bodenabgleich ueber Abwaertsstrahl, danach Ebenen-Clamp
+bool GroundSnap(V3&p,float maxDrop){
+    if(!gRayOk)return false;
+    for(float dy=0.f;dy<=maxDrop;dy+=0.25f){
+        V3 to{p.x,p.y-dy,p.z};
+        if(RayVis({p.x,p.y+maxDrop,p.z},to,0.35f)){p.y=to.y+0.03f;return true;}
+    }
+    return false;
+}
 bool TeleportTo(V3 p){
     if(!gLS||!Valid(gLS))return false;
     if(Len(p)<100.f||Len(p)>20000.f)return false;
+    V3 g=p;
+    if(GroundSnap(g,3.f))p=g;
     WR<V3>(gLS+O.SE_Tf+0x30,p);
     WR<V3>(gLS+O.SE_Vel,V3{0,0,0});
     Sleep(25);
     if(!Valid(gLS))return true;
     WR<V3>(gLS+O.SE_Tf+0x30,p);
     WR<V3>(gLS+O.SE_Vel,V3{0,0,0});
+    gFlyPos=p;
     return true;
 }
+// Stufe C3: weicher Noclip statt Sprung, mit Bodenfolge
 void FlyStep(const Ctx&c,DWORD dt){
     if(!cfg.fly||InVehicle(c))return;
-    if(!(GetAsyncKeyState(cfg.flyKey)&0x8000))return;
+    if(!(GetAsyncKeyState(cfg.flyKey)&0x8000)){gFlyPos=V3{};return;}
     if(dt>100)dt=100;
     V3 d=Dir(c.vp);V3 p=Feet(c.ls);
-    float s=minf(cfg.flySpd*dt/1000.f,40.f);
-    V3 q{p.x+d.x*s,p.y+d.y*s,p.z+d.z*s};
-    if(Len(q)>100.f&&Len(q)<20000.f)WR<V3>(c.ls+O.SE_Tf+0x30,q);
+    if(Len(gFlyPos)<1.f||Dst(gFlyPos,p)>6.f)gFlyPos=p;
+    float step=minf(cfg.flySpd*dt/1000.f,8.f);
+    V3 want{p.x+d.x*step,p.y+d.y*step,p.z+d.z*step};
+    gFlyPos.x+=(want.x-gFlyPos.x)*0.55f;
+    gFlyPos.y+=(want.y-gFlyPos.y)*0.55f;
+    gFlyPos.z+=(want.z-gFlyPos.z)*0.55f;
+    if(d.y<-0.15f){
+        V3 g=gFlyPos;
+        if(GroundSnap(g,2.f))gFlyPos.y=g.y;
+    }
+    if(Len(gFlyPos)>100.f&&Len(gFlyPos)<20000.f)WR<V3>(c.ls+O.SE_Tf+0x30,gFlyPos);
 }
 
 // ---------------- Ballistik ----------------
@@ -590,7 +678,6 @@ V3 Predict(V3 t,V3 tv,V3 o,const Ball&b){
         a.x=t.x+tv.x*tt;a.y=t.y+tv.y*tt+0.5f*b.grv*tt*tt;a.z=t.z+tv.z*tt;}
     return a;
 }
-float HsR();
 int ClsIdx(int c){return c==1?0:c==3?2:1;}
 float RecFactor(int cls){
     if(cfg.writeAuto){
@@ -614,6 +701,7 @@ void ApplyWeapon(){
     if(cfg.recOn){putR(wep+0x2B0,r,0.001f,50.f);putR(wep+0x2B4,r,0.001f,50.f);}
     if(cfg.sprOn){putR(wep+0x2C0,s,0.001f,50.f);putR(wep+0x2C4,s,0.001f,50.f);putR(wep+0x2C8,s,0.001f,50.f);}
     if(cfg.dmgOn){putR(wep+O.WE_DmgMin,cfg.dmg,1.f,300.f);putR(wep+O.WE_DmgMax,cfg.dmg,1.f,300.f);}
+    DirtySave();
 }
 void QuickScope(const Ctx&c){
     if(!cfg.qs)return;
@@ -1416,6 +1504,7 @@ int RunSelfTest(FILE*o){
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
     T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
+    T(strlen(kVer)>0,"version");
     if(o)fprintf(o,"Selbsttest %d ok %d fehler\n",ok,bad);
     return bad?1:0;
 }
@@ -1423,7 +1512,7 @@ int RunSelfTest(FILE*o){
 // ---------------- Menue ----------------
 struct Row{const char*lbl;int kind;void*p;float lo,hi,st;int grp;};
 std::vector<Row>gRows;std::vector<int>gView;
-int gSel=0,gGroup=0,gCapture=0;
+int gSel=0,gGroup=0,gCapture=0,gScroll=0;
 char gSearch[32]="";bool gSearchOn=false;
 constexpr int kColRows=22;
 constexpr int kGroups=5;
@@ -1440,7 +1529,7 @@ bool Match(const char*lbl){
     return strstr(a,b)!=nullptr;
 }
 void Rebuild(){
-    gView.clear();
+    gView.clear();gScroll=0;
     for(int i=0;i<(int)gRows.size();++i){
         if(gSearch[0]){if(Match(gRows[i].lbl))gView.push_back(i);}
         else if(gRows[i].grp==gGroup)gView.push_back(i);
@@ -1533,6 +1622,7 @@ void BuildRows(){
 
     Add("Druckstufe",&cfg.edc,5,4);
     Add("Profil",&cfg.prof,6,4);
+    Add("Auto-Profil",&cfg.autoProf,0,4);
     Add("Klasse",&cfg.cls,15,4);
     Add("Preset speichern",&cfg.ctx,16,4);
     Add("Preset laden",&cfg.ctx,17,4);
@@ -1551,6 +1641,7 @@ void BuildRows(){
     Add("Auto-Suspend",&cfg.specSuspend,0,4);
     Add("KPM zeigen",&cfg.kpm,0,4);
     Add("Sitzungsbericht",&cfg.report,0,4);
+    Add("Trend-Bericht",&cfg.trend,0,4);
     Add("LOS streng",&cfg.losStrict,0,4);
     Add("Speichern",&cfg.prof,2,4);
     Rebuild();
@@ -1558,9 +1649,30 @@ void BuildRows(){
 int RowIndex(int x,int y){
     if(y<26)return -1;
     int line=(y-30+2)/18;if(line<0||line>=kColRows)return -1;
-    int j=(x<250?0:1)*kColRows+line;
+    int j=(x<250?0:1)*kColRows+line+gScroll;
     return j<(int)gView.size()?j:-1;
 }
+int ScrollMax(){return std::max(0,(int)gView.size()-kColRows*2);}
+
+// Stufe C7: Auto-Profil, aber nur mit Build-Wache
+void AutoProf(){
+    if(!cfg.autoProf)return;
+    int want=std::clamp(cfg.cls,1,3)-1;
+    if(want==cfg.prof)return;
+    FILE*f=nullptr;char b[32]="";DWORD st=0;
+    if(!fopen_s(&f,"bf_autoprof.txt","r")){
+        if(fscanf_s(f,"%lu %31s",&st,b,(unsigned)sizeof b)!=2)st=0;
+        fclose(f);
+    }
+    if(st&&st!=gBuild)Log(L_WARN,"Auto-Profil: Build geaendert, Werte ungeprueft");
+    cfg.prof=want;
+    LoadCfgFrom(ProfFile(cfg.prof));
+    cfg.cls=want+1;
+    if(!fopen_s(&f,"bf_autoprof.txt","w")){fprintf(f,"%lu %s\n",gBuild,kVer);fclose(f);}
+    Toast("Auto-Profil %d",cfg.prof+1);
+}
+void SetCls(int v){cfg.cls=std::clamp(v,1,3);AutoProf();}
+
 void DrawMenu(HDC dc){
     RECT rc;GetClientRect(gMenu,&rc);
     HBRUSH bg=CreateSolidBrush(RGB(24,26,28));FillRect(dc,&rc,bg);DeleteObject(bg);
@@ -1579,11 +1691,11 @@ void DrawMenu(HDC dc){
     if(gSearch[0])TextOutA(dc,380,8,gSearch,(int)strlen(gSearch));
     else TextOutA(dc,380,8,"Suche (/)",9);
     SetTextColor(dc,RGB(150,210,240));
-    char hd[96];sprintf_s(hd,"BF4  Profil %d  %s  Druck %s  %d Zeilen",
-        cfg.prof+1,gGroupName[gGroup],EdcName(cfg.edc),(int)gView.size());
+    char hd[96];sprintf_s(hd,"BF4 %s  Profil %d  %s  Druck %s  %d Zeilen",
+        kVer,cfg.prof+1,gGroupName[gGroup],EdcName(cfg.edc),(int)gView.size());
     TextOutA(dc,14,28,hd,(int)strlen(hd));
-    for(int j=0;j<(int)gView.size();++j){
-        Row&r=gRows[gView[j]];int col=j/kColRows,line=j%kColRows;
+    for(int j=gScroll;j<(int)gView.size()&&j<gScroll+kColRows*2;++j){
+        Row&r=gRows[gView[j]];int col=(j-gScroll)/kColRows,line=(j-gScroll)%kColRows;
         int x=14+col*250,y=46+line*18;
         if(j==gSel){RECT s{x-8,y-2,x+224,y+15};
             HBRUSH b=CreateSolidBrush(RGB(50,70,85));FillRect(dc,&s,b);DeleteObject(b);}
@@ -1608,8 +1720,18 @@ void DrawMenu(HDC dc){
         else sprintf_s(v,"%s",*(bool*)r.p?"AN":"AUS");
         SetTextColor(dc,RGB(120,220,150));TextOutA(dc,x+150,y,v,(int)strlen(v));
     }
+    int sm=ScrollMax();
+    if(sm>0){
+        int top=30,bot=rc.bottom-30,h=bot-top;
+        RECT tr{rc.right-8,top,rc.right-4,bot};
+        HBRUSH tb=CreateSolidBrush(RGB(34,38,42));FillRect(dc,&tr,tb);DeleteObject(tb);
+        int bh=max(20,h*kColRows*2/((int)gView.size()+1));
+        int by=top+(h-bh)*gScroll/max(sm,1);
+        RECT th{rc.right-8,by,rc.right-4,by+bh};
+        HBRUSH hb=CreateSolidBrush(RGB(80,120,145));FillRect(dc,&th,hb);DeleteObject(hb);
+    }
     SetTextColor(dc,RGB(140,140,140));
-    TextOutA(dc,14,rc.bottom-22,"Tab Gruppe  / Suche  Enter aendern  Esc zurueck",(int)strlen("Tab Gruppe  / Suche  Enter aendern  Esc zurueck"));
+    TextOutA(dc,14,rc.bottom-22,"Tab Gruppe  / Suche  Rad/Page  Enter aendern  Esc zurueck",(int)strlen("Tab Gruppe  / Suche  Rad/Page  Enter aendern  Esc zurueck"));
 }
 void ActIdx(int j){
     if(j<0||j>=(int)gView.size())return;
@@ -1625,7 +1747,7 @@ void ActIdx(int j){
     if(r.kind==10){gCapture=3;return;}
     if(r.kind==11){RunProbe();return;}
     if(r.kind==12){cfg.logLvl=(cfg.logLvl+1)%3;gLogLevel=cfg.logLvl;return;}
-    if(r.kind==15){cfg.cls=cfg.cls%3+1;return;}
+    if(r.kind==15){SetCls(cfg.cls%3+1);return;}
     if(r.kind==16){SaveCls();return;}
     if(r.kind==17){LoadCls();return;}
     if(r.kind==18){ExportCfg();return;}
@@ -1643,10 +1765,18 @@ void ActIdx(int j){
     if(r.p==&cfg.streamproof)SetWindowDisplayAffinity(gOver,cfg.streamproof?WDA_EXCLUDEFROMCAPTURE:WDA_NONE);
     if(r.p==&cfg.rec){if(cfg.rec)RecOpen();else RecClose();}
     if(r.p==&cfg.cham){if(!cfg.cham)ChamRestore();}
+    if(r.p==&cfg.trend&&cfg.trend)ReportTrend();
 }
 LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
     switch(m){
     case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawMenu(dc);EndPaint(h,&ps);return 0;}
+    case WM_DPICHANGED:{RECT*r=(RECT*)l;
+        SetWindowPos(h,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);
+        gFontSize=0;UpdateScreen();InvalidateRect(h,nullptr,FALSE);return 0;}
+    case WM_MOUSEWHEEL:{
+        int d=GET_WHEEL_DELTA_WPARAM(w)>0?-1:1;
+        gScroll=std::clamp(gScroll+d,0,ScrollMax());
+        InvalidateRect(h,nullptr,FALSE);return 0;}
     case WM_LBUTTONDOWN:{
         int y=HIWORD(l),x=LOWORD(l);
         if(y<26){
@@ -1666,6 +1796,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
         return 0;
     case WM_CLOSE:{RestoreAll();ChamRestore();RecClose();ReportSession();Log(L_INFO,"Menue geschlossen, Werte zurueck");PostQuitMessage(0);return 0;}
     case WM_ENDSESSION:{RestoreAll();ChamRestore();RecClose();ReportSession();return 0;}
+    case WM_QUERYENDSESSION:return 1;
     case WM_KEYDOWN:
         if(gCapture){
             if(w!=VK_ESCAPE){
@@ -1685,8 +1816,12 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
         }
         if(w==VK_TAB){gGroup=(gGroup+1)%kGroups;gSearch[0]=0;gSearchOn=false;Rebuild();InvalidateRect(h,nullptr,FALSE);return 0;}
         if(w=='/'&&!gSearchOn){gSearchOn=true;Rebuild();InvalidateRect(h,nullptr,FALSE);return 0;}
-        if(w==VK_UP)gSel=std::max(gSel-1,0);
+        if(w==VK_UP)gSel=std::max(gSel-1,gScroll);
         else if(w==VK_DOWN)gSel=std::min(gSel+1,(int)gView.size()-1);
+        else if(w==VK_PRIOR){gScroll=std::clamp(gScroll-kColRows,0,ScrollMax());gSel=std::max(gSel-kColRows,gScroll);}
+        else if(w==VK_NEXT){gScroll=std::clamp(gScroll+kColRows,0,ScrollMax());gSel=std::min(gSel+kColRows,(int)gView.size()-1);}
+        else if(w==VK_HOME){gScroll=0;gSel=0;}
+        else if(w==VK_END){gScroll=ScrollMax();gSel=(int)gView.size()-1;}
         else if(w==VK_RETURN)ActIdx(gSel);
         else if(w==VK_LEFT||w==VK_RIGHT){
             if(gView.empty())return 0;
@@ -1702,12 +1837,15 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==10)CycleKey(&cfg.menuKey,kMenuKeys,5,d>0?1:-1);
             else if(r.kind==11)RunProbe();
             else if(r.kind==12){cfg.logLvl=(cfg.logLvl+(d>0?1:2))%3;gLogLevel=cfg.logLvl;}
-            else if(r.kind==15){cfg.cls=(d>0)?(cfg.cls%3+1):((cfg.cls+1)%3+1);}
+            else if(r.kind==15){SetCls((d>0)?(cfg.cls%3+1):((cfg.cls+1)%3+1));}
             else if(r.kind==21){cfg.boxStyle=(cfg.boxStyle+(d>0?1:2))%3;}
             else if(r.kind==22){cfg.boneSel=(cfg.boneSel+(d>0?1:3))%4;}
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;if(r.p==&cfg.cham&&!cfg.cham)ChamRestore();}
         }
+        if(gSel<gScroll)gScroll=gSel;
+        if(gSel>=gScroll+kColRows*2)gScroll=gSel-kColRows*2+1;
+        gScroll=std::clamp(gScroll,0,ScrollMax());
         InvalidateRect(h,nullptr,FALSE);return 0;
     }
     return DefWindowProc(h,m,w,l);
@@ -1716,10 +1854,23 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
 LRESULT CALLBACK OverProc(HWND h,UINT m,WPARAM w,LPARAM l){
     switch(m){
     case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);DrawOverlay(dc);EndPaint(h,&ps);return 0;}
-    case WM_DISPLAYCHANGE:{UpdateScreen();return 0;}
+    case WM_DISPLAYCHANGE:{gFontSize=0;UpdateScreen();return 0;}
+    case WM_DPICHANGED:{gFontSize=0;UpdateScreen();return 0;}
     case WM_ERASEBKGND:return 1;
     }
     return DefWindowProc(h,m,w,l);
+}
+
+// Stufe C1: Waechter, wenn das Spiel hart wegfaellt
+DWORD WINAPI GameWatch(LPVOID){
+    while(true){
+        if(gH&&WaitForSingleObject(gH,0)==WAIT_OBJECT_0){
+            Log(L_ERR,"Spielprozess weg, Werte zurueck");
+            RestoreAll();ChamRestore();RecClose();ReportSession();
+            PostQuitMessage(0);return 0;
+        }
+        Sleep(500);
+    }
 }
 
 // ---------------- Aim-Thread ----------------
@@ -1870,6 +2021,7 @@ int main(int argc,char**argv){
     gLogLevel=cfg.logLvl;
     SetUnhandledExceptionFilter(CrashFilter);
     UpdateScreen();
+    DirtyLoad();
     atexit(RestoreAll);
     atexit(ReportSession);
     SetConsoleCtrlHandler([](DWORD)->BOOL{RestoreAll();ChamRestore();RecClose();ReportSession();return FALSE;},TRUE);
@@ -1881,6 +2033,7 @@ int main(int argc,char**argv){
         "BFO","",WS_POPUP,gMon.left,gMon.top,gSw,gSh,nullptr,nullptr,wo.hInstance,nullptr);
     SetLayeredWindowAttributes(gOver,RGB(0,0,0),0,LWA_COLORKEY);
     ShowWindow(gOver,SW_SHOW);
+    if(cfg.streamproof)SetWindowDisplayAffinity(gOver,WDA_EXCLUDEFROMCAPTURE);
 
     WNDCLASSA wm{};wm.lpfnWndProc=MenuProc;wm.hInstance=wo.hInstance;wm.lpszClassName="BFM";
     wm.hCursor=LoadCursor(nullptr,IDC_ARROW);wm.hbrBackground=CreateSolidBrush(RGB(24,26,28));
@@ -1890,7 +2043,9 @@ int main(int argc,char**argv){
     BuildRows();ShowWindow(gMenu,SW_SHOW);
 
     gReady=true;
+    if(cfg.rec)RecOpen();
     CreateThread(nullptr,0,AimThread,nullptr,0,nullptr);
+    CreateThread(nullptr,0,GameWatch,nullptr,0,nullptr);
 
     bool lastM=false,lastP=false,lastT=false;DWORD lastScr=0;
     MSG msg;
