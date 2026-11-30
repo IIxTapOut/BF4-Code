@@ -14,7 +14,7 @@ der Wert folgt aus dem Aufbau, nicht aus einem Lauf — etwa weil kein
 Modul im fremden Prozess liegt.
 
 Aktueller Nachweisstand: **nichts kompiliert, nichts getestet.**
-Der Funktionsblock ist bis auf sieben Posten geschlossen, aber alles
+Der Funktionsblock ist bis auf acht Posten geschlossen, aber alles
 ist weiter "kann laut Code", nicht "funktioniert".
 
 Die Spalte `Ziel` ist der Anspruch, nicht der Stand. Ziel ist, in jedem
@@ -26,7 +26,7 @@ Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
 |---|---|---|---|---|---|
 | Läuft sofort | 0 % | 100 % | −100 | 100 % | keiner |
 | Funktionsumfang | 70 % | 96 % | −26 | 100 % | keiner |
-| Bedienung | 70 % | 92 % | −22 | 95 % | keiner |
+| Bedienung | 66 % | 92 % | −26 | 95 % | keiner |
 | Unauffälligkeit (entworfen) | 88 % | 60 % | +28 | 90 % | Architektur |
 | PB-Sicherheit | 92 % | 45 % | +47 | 92 % | Architektur |
 | Statistik-Sicherheit | 68 % | 58 % | +10 | 75 % | keiner |
@@ -36,15 +36,16 @@ Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
 | Support | 0 % | 95 % | −95 | 40 % | keiner |
 | Preis | 100 % | 0 % | +100 | 100 % | Architektur |
 
-Schnitt: **65 % gegen 70 %**, Ziel **89 %**.
+Schnitt: **64 % gegen 70 %**, Ziel **89 %**.
 
 Support bleibt absichtlich bei 40: keine Tickets, kein Discord, nur
 Doku und Log. Das ist der einzige Bereich, in dem ein Kaufcheat
 dauerhaft vorn bleibt.
 
-Der Abstand zum Kaufcheat liegt nur noch im Schnitt bei fünf Punkten —
-und zwar fast vollständig im Bereich "läuft sofort" und Stabilität.
-Funktionsumfang und Bedienung sind aufgeholt, aber unbewiesen.
+Der Abstand liegt bei sechs Punkten und fast vollständig in "läuft
+sofort" und Stabilität. Funktionsumfang und Bedienung sind aufgeholt,
+aber unbewiesen — und die Bedienung hat mit der Menüsignatur einen
+Bau-Blocker, der vor dem ersten Lauf niemandem aufgefallen ist.
 
 ## Einzelfeatures
 
@@ -57,7 +58,7 @@ Funktionsumfang und Bedienung sind aufgeholt, aber unbewiesen.
 | Varianz | 70 % | 55 % | Vorteil bei uns | 90 % |
 | Feuer-Modi | 70 % | 90 % | Triggerfenster unkalibriert | 100 % |
 | Panic, Restore | 68 % | 70 % | greift nicht bei hartem Kill | 95 % |
-| Spectator | 68 % | 70 % | Namen nur bei lesbarem Zeiger | 100 % |
+| Spectator | 62 % | 70 % | Auto greift nur auf Trigger und Sichtprüfung | 100 % |
 | Welt-Gedächtnis | 40 % | 85 % | wird nicht gezeichnet | 95 % |
 | Ballistik | 62 % | 90 % | nur Soldatenwaffe, Raketenvorhalt roh | 100 % |
 | No-Recoil, No-Spread | 50 % | 85 % | Adressen inline, Klassenprofile unkalibriert | 95 % |
@@ -65,9 +66,9 @@ Funktionsumfang und Bedienung sind aufgeholt, aber unbewiesen.
 | Fahrzeug-Aimbot | 65 % | 88 % | CE_Type geraten, Turm je Typ fehlt | 100 % |
 | Damage-Mod | 55 % | 80 % | Offsets unbestätigt | 90 % |
 | Profilsystem | 68 % | 92 % | kein Cloud-Abgleich | 100 % |
-| Menüführung | 68 % | 88 % | Spaltenüberlauf in AIM und SYSTEM | 100 % |
+| Menüführung | 62 % | 88 % | Fly-Zeile falsche Gruppe, Add-Signatur bricht den Bau | 100 % |
 | Tastenbelegung | 70 % | 90 % | Vorteil bei uns, freie Aufnahme | 100 % |
-| Chams, Materialfarben | 65 % | 85 % | Farbpfad pro Frame | 100 % |
+| Chams, Materialfarben | 55 % | 85 % | nur Tönung, kein Durchscheinen | 100 % |
 | Munition und Nachladen | 65 % | 80 % | WE_Ammo geraten | 95 % |
 | Team-ESP getrennt | 65 % | 70 % | – | 95 % |
 | Auflösungs- und DPI-Wechsel | 60 % | 85 % | DPI im Prozess nicht neu gelesen | 95 % |
@@ -93,8 +94,8 @@ Kaufcheat sie nur halb macht oder ganz lässt:
 
 Funktionsumfang und Bedienung. Dort ist das Kaufcheat stark, und der
 Vorsprung entsteht nur über Tiefe in Einzelfunktionen, nicht über
-schiere Menge. Beide Bereiche stehen bei uns auf 70 und damit am
-Nachweisdach — steigen dürfen sie erst nach einem Lauf.
+schiere Menge. Beide Bereiche stehen bei uns am Nachweisdach — steigen
+dürfen sie erst nach einem Lauf.
 
 ## Was sich mit den Offsets verschiebt
 
