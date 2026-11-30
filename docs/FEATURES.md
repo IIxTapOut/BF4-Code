@@ -1,9 +1,11 @@
 # Funktionsumfang
 
-Stand: Commit 4d280dd. Nichts kompiliert, nichts getestet.
-Legende: ENTWURF / GEBAUT / GETESTET / TOT
+Stand: Version 0.9.3, Commit ae5ecfa. Nichts kompiliert, nichts getestet.
+Legende Status: ENTWURF / GEBAUT / GETESTET / TOT
+Legende Reife: A durchdacht, B brauchbar mit Lücke, C dünn oder an geratenem Offset, D Gerüst
 
 `GEBAUT` = Code vollständig im Repo, nie kompiliert, nie gelaufen.
+Reife A sagt nichts über Funktion, nur über den Bau.
 Prozentwerte über 70 nur bei `GETESTET`.
 
 ## Zielbild
@@ -21,134 +23,150 @@ machen — und die Unauffälligkeit dabei nicht verlieren. Jeder Posten
 trägt deshalb Aufwand und Ban-Risiko.
 
 Aufwand: S = wenige Zeilen, M = eigener Block, L = eigenes Teilsystem.
-Risiko: grün = kaum messbar, gelb = im Spectate sichtbar, rot = klar
-auffällig.
+Risiko: grün = kaum messbar, gelb = im Spectate sichtbar, rot = klar auffällig.
 
-Der Funktionsblock ist damit bis auf acht Posten geschlossen. Was
-jetzt fehlt, ist kein Feature mehr, sondern der Nachweis: kein Build,
-kein Lauf, kein bestätigter Offset.
+Der Funktionsblock ist bis auf zwei Posten geschlossen. Was jetzt fehlt,
+ist kein Feature mehr, sondern der Nachweis: kein Build, kein Lauf,
+kein bestätigter Offset.
 
-Nach der Qualitätsrunde ist der Aim-Pfad deutlich ruhiger: Totzone,
-Reaktionsverzögerung mit Totzeit gegen Zielverlust, symmetrischer
-Governor, gedrosselte Writes unter Spectator. Die Sichtprüfung läuft
-jetzt über das Sichtbyte des Spiels und braucht den Remote-Ray nur
-noch als Rückfall.
+Zwölf Posten hängen an einem geratenen Offset. Fällt einer, fällt die
+Funktion still aus oder liefert Unsinn, ohne dass das Menü es merkt.
+Dagegen steht der Prüflauf, nicht die Reife.
 
 ## Lesend
 
-| Feature | Status | Umfang | Grenze |
-|---|---|---|---|
-| ESP Box, Distanz, HP-Balken | GEBAUT | max. 24 Ziele, Distanzfilter, nach Entfernung sortiert | keine Bedrohungspriorisierung |
-| Teamfilter | GEBAUT | ein/aus | – |
-| Team-ESP in eigener Farbe | GEBAUT | eigene Farbe statt Ausblenden | – |
-| Spawnschutz-Filter | GEBAUT | Offset CP_Spawn geraten | filtert evtl. nichts |
-| Namen über Box | GEBAUT | CP_Name, Distanz 250 m | Schriftüberlappung bei Pulks |
-| Skelett | GEBAUT | 9 Knochen, Bones-Offset | Gliedmaßen bei Fahrzeugen falsch |
-| Boxstile | GEBAUT | Kasten, Ecken, gefüllt | – |
-| Farbe nach Klasse und HP-Zustand | GEBAUT | ClassColor über Team und HP | – |
-| HP als Zahl | GEBAUT | neben dem Balken | – |
-| Box-Skalierung bei Zoom | GEBAUT | gegen FOV gerechnet | – |
-| Off-Screen-Pfeile | GEBAUT | Randpfeil, 24 Ziele | kein Höhenbezug |
-| Waffe zeigen | GEBAUT | Klassenname aus Mündungsgeschwindigkeit | kein Icon |
-| Welt-ESP Fahrzeuge | GEBAUT | Kasten, Typ, HP | Typ geraten, CE_Type |
-| Radar | GEBAUT | 90 px, dreht mit Blick, Luft und Boot als eigene Form | nur 2D, keine Höhenmarke |
-| Radar-Reichweite | GEBAUT | 20–150 m | – |
-| Radar-Zoom | GEBAUT | 1–4 | – |
-| Radar-Höhe | GEBAUT | Auf/Ab-Marke | – |
-| Radar-Ringe und Sektorlinien | GEBAUT | 3 Ringe | – |
-| Radar-Luft getrennt | GEBAUT | eigene Form und Schalter für Luft und Boot | Typ geraten |
-| Self-Info | GEBAUT | Aim-Modus, FOV, Smooth, HS-Rate, KPM, Spec-Zähler, VEH, Buildwarnung | – |
-| Welt-Gedächtnis | TEIL | speichert Position und Verfall 8 s | nur für Fahrzeug-Vorhalt genutzt |
-| Spectator-Erkennung | GEBAUT | Zähler und Namen über Team 0, unabhängig von den ESP-Namen | Namen nur bei lesbarem Zeiger |
-| Sichtprüfung | GEBAUT | Sichtbyte CP_Vis zuerst, Ray nur bei 0, höchstens 12 Kandidaten, 100-ms-Cache, Toleranzanzeige, Fehlerschalter | Offset ungeprüft, Ray-Signatur geraten |
-| Ballistik Vorhalt | GEBAUT | iterativ, 4 Stufen, Cache | nur Soldatenwaffe |
-| Waffenklassifizierung | GEBAUT | über Mündungsgeschwindigkeit | – |
-| Buildwache | GEBAUT | PE-Zeitstempel gegen Marke | keine Versionsnummer |
-| Logstufe | GEBAUT | still / normal / ausführlich im Menü | – |
-| Streamproof | GEBAUT | SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE | nur beim Umschalten gesetzt, nicht beim Start |
+| Feature | Status | Reife | Umfang | Grenze |
+|---|---|---|---|---|
+| ESP Box, Distanz, HP-Balken | GEBAUT | B | max. 24 Ziele, Distanzfilter, nach Entfernung sortiert | feste Grenze, kein Gadget-Vorrang |
+| Teamfilter | GEBAUT | A | ein/aus | – |
+| Team-ESP in eigener Farbe | GEBAUT | A | eigene Farbe statt Ausblenden | – |
+| Spawnschutz-Filter | GEBAUT | C | CP_Spawn geraten | filtert evtl. nichts |
+| Namen über Box | GEBAUT | B | CP_Name, UTF-16 und ASCII, Distanz 250 m | Überlappung bei Pulks, Zeiger geraten |
+| Skelett | GEBAUT | B | 9 Knochen, Bones-Offset | Gliedmaßen bei Fahrzeugen falsch |
+| Boxstile | GEBAUT | A | Kasten, Ecken, gefüllt | – |
+| Farbe nach Klasse und HP-Zustand | GEBAUT | A | ClassColor über Team und HP | – |
+| HP als Zahl | GEBAUT | A | neben dem Balken | – |
+| Box-Skalierung bei Zoom | GEBAUT | A | gegen FOV gerechnet | – |
+| Off-Screen-Pfeile | GEBAUT | B | Randpfeil, 24 Ziele | kein Höhenbezug |
+| Waffenkürzel | GEBAUT | A | SMG/AR/SR aus Mündungsgeschwindigkeit | nur drei Klassen |
+| Reichweitenband | GEBAUT | A | grün in Reichweite, rot darüber | Reichweiten geschätzt |
+| Welt-ESP Fahrzeuge | GEBAUT | C | Kasten, Typ, HP | Typ geraten, CE_Type |
+| Gadget- und Minen-ESP | GEBAUT | C | Typband 600–1400, nur scharfe mit Radius, entschärfte grau | Typband geschätzt, kein Timer |
+| Radar | GEBAUT | B | 90 px, dreht mit Blick, Luft und Boot getrennt | nur 2D |
+| Radar-Höhenleiter | GEBAUT | A | bis drei Ticks, Marke für gleiche Etage | – |
+| Radar-Reichweite, Zoom, Ringe | GEBAUT | A | 20–150 m, 1–4, drei Ringe | – |
+| Self-Info | GEBAUT | A | Aim, Pfad, FOV, HS-Rate, Spec, Müdigkeit, Warnungen | – |
+| Welt-Gedächtnis | GEBAUT | A | Position und Verfall 8 s | – |
+| Geister | GEBAUT | B | Raute mit Restzeit, nur ohne frisches Ziel | kurzes Doppeln möglich |
+| Spectator-Erkennung | GEBAUT | B | Zähler und Namen über Team 0, mit und ohne Soldatenmodell | Namen nur bei lesbarem Zeiger |
+| Spectator auf uns | GEBAUT | B | Writes drei Sekunden aus | erkennt nicht, ob er hinsieht |
+| Sichtprüfung | GEBAUT | C | Sichtbyte zuerst, Ray als Rückfall, 12 Kandidaten, 100-ms-Cache | Offset und Ray-Signatur geraten |
+| Ballistik Vorhalt | GEBAUT | B | iterativ, 4 Stufen, Cache | nur Soldatenwaffe |
+| Waffenklassifizierung | GEBAUT | A | über Mündungsgeschwindigkeit | – |
+| Buildwache | GEBAUT | A | PE-Zeitstempel und Version gegen Marke | keine Prüfsumme |
+| Logstufe | GEBAUT | A | still / normal / ausführlich, Rotation | – |
+| Streamproof | GEBAUT | A | beim Start und nach Umschalten | – |
 
 ## Schreibend
 
-| Feature | Status | Umfang | Grenze |
-|---|---|---|---|
-| Winkel-Aim | GEBAUT | Blend, Slew 900°/s, Jitter, Totzone 0,35° | – |
-| Maus-Aim | GEBAUT | Fallback, auch bei Spectator | nie automatisch aktiv |
-| Fahrzeug-Aim | GEBAUT | Turm-Slew, Vorhalt aus der eigenen Mündungsgeschwindigkeit, Fall, Plausibilität | CE-Offsets geraten |
-| Flug- und Heli-Aim | GEBAUT | eigene Drehrate, Luft-Erkennung | CE_Type geraten |
-| Raketenvorhalt | GEBAUT | ungelenkte Raketen, Geschwindigkeit einstellbar | – |
-| Boote | GEBAUT | eigener Zweig | – |
-| No-Recoil | GEBAUT | zwei Floats, Faktor 0.25 | Adressen inline, Prüflauf deckt sie nicht ab |
-| No-Spread | GEBAUT | drei Floats, Faktor 0.55 | Adressen inline, Prüflauf deckt sie nicht ab |
-| Recoil-Kompensation | GEBAUT | Winkelkorrektur mit aufsummiertem, abklingendem Rückstoß | Klassenprofile unkalibriert |
-| Damage-Mod | GEBAUT | Min- und Maxschaden, Faktor 1.0–4.0, geht bei Spectator automatisch aus | Offsets geraten |
-| Quickscope | GEBAUT | Zoom auf Anschlag bei Rechtsklick | nur unter 300 m/s |
-| Chams und Materialfarben | TEIL | ChamApply über SE_Mat / MAT_Base, Rückbau in ChamRestore | nur Farbtönung, kein Durchscheinen; nur bei aktivem ESP und nur für gezeichnete Ziele |
-| Munitionswächter | GEBAUT | AmmoReady, Sperre bei leerer Kammer | WE_Ammo geraten |
-| Teleport zum Wegpunkt | GEBAUT | TeleportTo, setzt nach 25 ms nach, Taste F6 | rot, ungetestet |
-| Fly-Hack | GEBAUT | FlyStep, Schritt auf 40 m begrenzt, Taste F5 | rot, ungetestet |
-| Restore | GEBAUT | bei Wechsel, Panic, atexit, Ctrl-C, CrashFilter | greift nicht bei hartem Kill |
+| Feature | Status | Reife | Umfang | Grenze |
+|---|---|---|---|---|
+| Winkel-Aim | GEBAUT | B | Blend, Slew 900°/s, Jitter, Totzone 0,35° | unkalibriert |
+| Maus-Aim | GEBAUT | B | Fallback, auch bei Spectator | nie automatisch aktiv |
+| Fahrzeug-Aim | GEBAUT | C | Turm-Slew, Vorhalt, Fall, Vorzeichen je Typ | CE-Offsets geraten |
+| Flug- und Heli-Aim | GEBAUT | C | eigene Drehrate, Luft-Erkennung | CE_Type geraten |
+| Raketenvorhalt | GEBAUT | B | ungelenkte Raketen, Geschwindigkeit einstellbar | – |
+| Boote | GEBAUT | C | eigener Zweig | – |
+| No-Recoil | GEBAUT | C | zwei Floats in O, Rückfall 1,0 bei Verdacht | Adressen unbestätigt |
+| No-Spread | GEBAUT | C | drei Floats in O, gleicher Rückfall | dito |
+| Recoil-Kompensation | GEBAUT | B | aufsummierter, abklingender Rückstoß | Klassenprofile unkalibriert |
+| Damage-Mod | GEBAUT | C | sicher: Median; unsicher: Faktor 1,0–4,0 | Offsets geraten |
+| Quickscope | GEBAUT | A | Zoom auf Anschlag, nur unter 300 m/s | – |
+| Chams und Materialfarben | GEBAUT | B | zweistufig, verdeckt gedaempft, Rückbau in ChamRestore | SE_Mat und MAT_Base geraten |
+| Munitionswächter | GEBAUT | C | Sperre bei leerer Kammer | WE_Ammo geraten |
+| Teleport zum Wegpunkt | GEBAUT | B | Bodenabgleich, 25 ms Nachsetzen, F6 | ohne Ray roh, rot |
+| Fly-Hack | GEBAUT | B | gedämpfter Noclip, 8-m-Schritt, Bodenfolge, F5 | rot |
+| Restore | GEBAUT | A | Wechsel, Panic, atexit, Strg-C, Filter, Sitzungsende, Wächter, Dirty-Marke | harter Kill bleibt Restrisiko |
 
 ## Steuerung
 
-| Feature | Status | Umfang |
-|---|---|---|
-| Zielauswahl | GEBAUT | Scoring, Hysterese 0.65, Switch 200 ms, Post-Kill 300 ms |
-| Zielverlust-Totzeit | GEBAUT | 350 ms ohne Ziel, kurze Aussetzer laufen ohne neue Reaktion weiter |
-| Varianz | GEBAUT | FOV/Smooth-Streuung, Body-Bias, 3–7 % Aussetzer, im Zielpfad wirksam |
-| Fitts-Kurve | GEBAUT | Overshoot und Micro-Correction |
-| Ermüdung | GEBAUT | Fehlerquote steigt über Sitzungsdauer, Müde-nach-Minute |
-| Frame-Timing | GEBAUT | Deadline-Scheduler mit Frame-Hz statt 2-ms-Schleife |
-| Knochenauswahl | GEBAUT | Kopf, Hals, Brust, Becken, Bein als Liste |
-| Feuer-Modi | GEBAUT | manuell, Tap, Auto mit Burst |
-| Triggerbot | GEBAUT | Delay in ms, Pixelradius, Munitionssperre |
-| Panic | GEBAUT | Raste, Restore, Overlay-Aus |
-| Warmup | GEBAUT | Kopfanteil auf 34 % gedeckelt, 10 min |
-| Governor | GEBAUT | koppelt Faktoren an HS-Rate und zieht den Kopfanteil in beide Richtungen |
-| Profilsystem | GEBAUT | drei Dateien, Umschalten mit Laden |
-| Presets je Waffengattung | GEBAUT | Speichern und Laden im Menü |
-| Config-Export und -Import | GEBAUT | Textdatei, Klartext |
-| Druckstufen | GEBAUT | Sicher / Ausgewogen / Massiv als Bündel |
-| Menü mit Suche und Gruppen | GEBAUT | fünf Gruppen, Suchfeld, Rebuild |
-| Freie Tastenbelegung | GEBAUT | Abfrage, sechs Aim-, fünf Panic-, fünf Menütasten |
-| Overlay-Anpassung | GEBAUT | Versatz und Schrift in SYSTEM |
-| Aufzeichnung und Wiedergabe | GEBAUT | RecLine, RunReplay, --replay |
-| Schreibdrosselung | GEBAUT | unter Spectator jedes zweite Frame, dann Maus-Pfad |
+| Feature | Status | Reife | Umfang |
+|---|---|---|---|
+| Zielauswahl | GEBAUT | B | Scoring, Hysterese 0,65, Switch 200 ms, Post-Kill 300 ms |
+| Bedrohung zuerst | GEBAUT | B | Blickachse, Zeitfenster, Klassenwichtung, Nachladezustand |
+| Zielverlust-Totzeit | GEBAUT | A | 350 ms ohne Ziel, kurze Aussetzer laufen weiter |
+| Varianz | GEBAUT | A | FOV/Smooth-Streuung, Body-Bias, 3–7 % Aussetzer |
+| Fitts-Kurve | GEBAUT | A | Overshoot und Micro-Correction |
+| Ermüdung | GEBAUT | A | Fehlerquote steigt über Sitzungsdauer |
+| Frame-Timing | GEBAUT | A | Deadline-Scheduler mit Frame-Hz |
+| Knochenauswahl | GEBAUT | A | Kopf, Hals, Brust, Becken als Liste |
+| Feuer-Modi | GEBAUT | B | manuell, Tap, Auto mit Burst |
+| Triggerbot | GEBAUT | B | Delay, Pixelradius, Munitionssperre |
+| Panic | GEBAUT | A | Raste, Restore, Overlay-Aus |
+| Warmup | GEBAUT | A | Kopfanteil 34 % gedeckelt, 10 min |
+| Governor | GEBAUT | B | koppelt an HS-Rate, hält bei Handwert still |
+| Profilsystem | GEBAUT | A | drei Dateien, Umschalten mit Laden |
+| Auto-Profil | GEBAUT | B | je Klasse, mit Build-Wache |
+| Presets je Waffengattung | GEBAUT | A | Speichern und Laden |
+| Config-Export und -Import | GEBAUT | A | Textdatei, Klartext |
+| Druckstufen | GEBAUT | A | Sicher / Ausgewogen / Massiv |
+| Menü mit Suche und Gruppen | GEBAUT | A | fünf Gruppen, Suche, Scrollen, Scrollbalken |
+| Freie Tastenbelegung | GEBAUT | A | sechs Aim-, fünf Panic-, fünf Menütasten |
+| Overlay-Anpassung | GEBAUT | A | Versatz und Schrift |
+| Aufzeichnung und Wiedergabe | GEBAUT | A | RecLine, RunReplay, --replay |
+| Schreibdrosselung | GEBAUT | A | unter Spectator jedes zweite Frame |
 
 ## Werkzeuge
 
-| Werkzeug | Status | Zweck |
-|---|---|---|
-| --selftest | GEBAUT | Rechenprüfung, auf Vorhalt, Zoom, Winkelgrenzen ausgeweitet |
-| --check | GEBAUT | Attach, Pattern, Raycast, Build |
-| --collect | GEBAUT | Dump aller Knoten mit Kandidatenklassifizierung |
-| --probe | GEBAUT | prüft jeden Offset gegen Plausibilitätsbereich, inklusive VisFlag, schreibt bf_probe.txt |
-| --replay | GEBAUT | spielt aufgezeichnete Zielpfade gegen den Aim-Pfad ab |
-| --hwid / --hwid-backup / --hwid-reset | GEBAUT | MachineGuid lesen, sichern, neu setzen |
-| Prüflauf im Menü | GEBAUT | gleicher Lauf aus dem Menü |
-| Dump im Menü | GEBAUT | Einzelabzug des lokalen Soldaten |
-| Selbsttest im Menü | GEBAUT | schreibt bf_test.txt |
-| Build markieren | GEBAUT | setzt die Referenz für die Buildwache |
-| Log mit Rotation | GEBAUT | 256 KB, eine Sicherung |
-| Absturzfilter | GEBAUT | CrashFilter, Restore vor dem Abgang |
-| Auflösung neu lesen | GEBAUT | UpdateScreen bei WM_DISPLAYCHANGE |
-| Sitzungsbericht | GEBAUT | ReportSession, KPM und HS-Rate als Datei |
-| Spectator-Auto | GEBAUT | Sichtprüfung an, Damage-Mod aus, solange ein Spectator da ist |
-| LOS streng | GEBAUT | Schalter, harter Verwerf auf Sichtprüfung |
+| Werkzeug | Status | Reife | Zweck |
+|---|---|---|---|
+| --selftest | GEBAUT | A | Rechenprüfung, auf Vorhalt, Zoom, Winkelgrenzen ausgeweitet |
+| --check | GEBAUT | A | Attach, Pattern, Raycast, Build |
+| --collect | GEBAUT | A | Dump aller Knoten mit Kandidatenklassifizierung |
+| --probe | GEBAUT | A | prüft jeden Offset, jetzt auch Recoil und Spread, schreibt bf_probe.txt und bf_wr.txt |
+| --replay | GEBAUT | A | spielt aufgezeichnete Zielpfade gegen den Aim-Pfad ab |
+| --calib | GEBAUT | B | mittlere Abweichung je Distanzklasse, Vorschläge für Totzone, Reaktion, Smooth |
+| --hwid / --hwid-backup / --hwid-reset | GEBAUT | A | MachineGuid lesen, sichern, neu setzen |
+| Prüflauf im Menü | GEBAUT | A | gleicher Lauf aus dem Menü |
+| Dump im Menü | GEBAUT | A | Einzelabzug des lokalen Soldaten |
+| Selbsttest im Menü | GEBAUT | A | schreibt bf_test.txt |
+| Build markieren | GEBAUT | A | setzt die Referenz für die Buildwache |
+| Log mit Rotation | GEBAUT | A | 256 KB, eine Sicherung |
+| Absturzfilter | GEBAUT | A | CrashFilter, Restore vor dem Abgang |
+| Auflösung neu lesen | GEBAUT | A | bei WM_DISPLAYCHANGE und WM_DPICHANGED |
+| Sitzungsbericht | GEBAUT | A | ReportSession, KPM und HS-Rate als Datei |
+| Trendauswertung | GEBAUT | A | Schnitt der letzten Runden, drei Warnschwellen |
+| Spectator-Auto | GEBAUT | A | Sichtprüfung an, Damage-Mod aus |
+| LOS streng | GEBAUT | A | harter Verwerf auf Sichtprüfung |
 
 ## Fehlend
 
-Acht Posten, keiner davon blockiert den Testlauf.
+Zwei Posten, keiner blockiert den Testlauf.
 
 | Posten | Wirkung | Aufwand | Risiko |
 |---|---|---|---|
-| Gadget- und Minen-ESP | Claymore, C4, Spawnbake vorher sehen | M | gelb |
-| Priorisierung nach Bedrohung | nächster echter Gegner zuerst | M | grün |
-| Waffen-Icon in der Box | Reichweite und Gefahr auf einen Blick | M | grün |
-| Chams durch Wände | Tönung dringt nicht durch Deckung | M | grün |
-| Zweitmonitor und Fensterverschiebung | Overlay bleibt auf dem richtigen Bildschirm | S | grün |
-| Turmwinkel je Fahrzeugtyp | ein Panzerturm dreht anders als ein Heli | M | gelb |
-| Sitzungsbericht-Auswertung | Vergleich zwischen Runden statt Rohdatei | S | grün |
-| Packer und Signaturwechsel | nur nötig, wenn die Exe das Haus verlässt | M | gelb |
+| Packer | nur nötig, wenn die Exe das Haus verlässt | M | gelb |
+| Signaturwechsel | dito, gegen Hashes | S | gelb |
+
+## Die zwölf C-Posten
+
+Alle hängen an einem geratenen Offset oder einer geratenen Signatur.
+Fällt einer, fällt die Funktion still aus oder liefert Unsinn.
+
+| Posten | Offset | Funktion |
+|---|---|---|
+| Spawnschutz | CP_Spawn 0x1B4 | Filter |
+| Welt-ESP Typ | CE_Type 0x1C0 | Typanzeige |
+| Gadget-ESP | CE_Type 0x1C0 | Typband |
+| Spectator-Erkennung | CP_Name 0x1D0 | Namen |
+| Sichtprüfung | CP_Vis 0x1B0 | Filter |
+| Fahrzeug-Aim | CE_Type, CE_Ang | Turm |
+| Flug und Heli | CE_Type | Zweig |
+| Boote | CE_Type | Zweig |
+| No-Recoil, No-Spread | WE_Rec, WE_Spr | Writes |
+| Damage-Mod | WE_DmgMin/Max | Writes |
+| Chams | SE_Mat, MAT_Base | Farbe |
+| Munitionswächter | WE_Ammo | Sperre |
 
 ## Allgemeine Hinweise
 
@@ -160,7 +178,7 @@ Acht Posten, keiner davon blockiert den Testlauf.
 - Nach jedem Patch: Build markieren, sonst warnt die Wache dauerhaft.
 - Ein Absturz mit aktiven Writes hinterlässt veränderte Werte bis zum Respawn.
 - Teleport und Fly nur an, wenn niemand zusieht.
-- Zielverlust-Totzeit ist fest 350 ms. Wer sie im Gefecht zu träge findet,
+- Zielverlust-Totzeit ist fest 350 ms. Wer sie zu träge findet,
   senkt `Reaktion ms`, nicht die Totzeit.
 
 ## Handlungsanweisungen
@@ -187,8 +205,8 @@ mit Fahrzeug ziehen.
 **Chams bleiben bunt nach Panic:** ChamRestore prüfen. Bleibt es, Material-
 farbe im Dump suchen, MAT_Base gegenprüfen.
 
-**Teleport landet im Boden:** CE_Tf gegen Position prüfen, TeleportTo setzt
-roh auf Wegpunkt-Höhe.
+**Teleport landet im Boden:** CE_Tf gegen Position prüfen. Ohne Ray bleibt
+Teleport roh, dann nur auf flaches Gelände.
 
 **Aimbot klebt zu fest am Ziel:** Totzone und Reaktion prüfen. Bleibt es
 gleichmäßig, ist der Winkelpfad zu schnell — auf Maus wechseln.
@@ -202,12 +220,11 @@ auf TOT setzen, nicht weiter benutzen.
 1. Erster Build, dann --selftest, --check, --collect
 2. Prüflauf im Gefecht, VisFlag gegen Dump prüfen, Schwellen kalibrieren
 3. Offsets gegen Dump verifizieren, OFFSETS.md führen
-4. Recoil- und Spread-Adressen in O aufnehmen, damit der Prüflauf sie sieht
+4. Recoil und Spread gegen Dump, Faktoren nachziehen
 5. Aufzeichnung gegen echte Gefechte, Wiedergabe als Regression
 6. Chams-Farbpfad und Doppelrate beruhigen
 7. Teleport und Fly im Gefecht, dann mit Spectator
-8. Die acht Restposten in der Reihenfolge der Tabelle
-9. Packer erst, wenn die Exe weitergegeben wird
+8. Packer erst, wenn die Exe weitergegeben wird
 
 Nicht geplant: Audio, Power-Positionen, Counter-Matrix, Vehicle-Timer,
 Stationen, Anti-Aim, Ping-Proxy, Lizenz und Anmeldung.
@@ -219,21 +236,21 @@ Stationen, Anti-Aim, Ping-Proxy, Lizenz und Anmeldung.
 3. Raycast-Signatur geraten, LOS unverifiziert
 4. CE_Ang, CE_HP, CE_Type unverifiziert
 5. WE_DmgMin, WE_DmgMax, WE_Zoom geraten
-6. Recoil (0x2B0/0x2B4) und Spread (0x2C0–0x2C8) stehen als Zahlen im Code, nicht in O, und werden vom Prüflauf nicht geprüft
+6. Recoil und Spread stehen jetzt in O und im Prüflauf, sind aber unbestätigt
 7. Prüflauf ist nie gelaufen, die Plausibilitätsbereiche sind geschätzt
-8. Neue Kandidaten CP_Name 0x1D0, SE_Mat 0x4A0, WE_Ammo 0x2E0/0x2E4, CE_Type 0x1C0, CP_Vis 0x1B0 sind ungeprüft und tragen Namen, Chams, Munitionssperre, Fahrzeugtyp und Sichtprüfung
-9. `VisFlag` entscheidet allein, sobald es 1 liefert. Ist der Offset falsch, wird entweder alles durchgelassen oder alles weggefiltert
+8. CP_Name 0x1D0, SE_Mat 0x4A0, WE_Ammo 0x2E0/0x2E4, CE_Type 0x1C0, CP_Vis 0x1B0 sind ungeprüft
+9. `VisFlag` entscheidet allein, sobald es 1 liefert
 10. Zielverlust-Totzeit ist fest 350 ms im Code, nicht einstellbar
-11. Der Governor überschreibt den Kopfanteil nach spätestens 20 Sekunden, auch wenn er von Hand gestellt wurde
-12. Chams tönt nur die Materialfarbe, kein Durchscheinen; Rückbau hängt an ChamRestore, also an Panic und Menüschluss
-13. gSw und gSh werden bei WM_DISPLAYCHANGE neu gelesen, aber nicht bei DPI-Wechsel im laufenden Prozess
-14. RestoreAll greift bei CrashFilter, nicht bei hartem Kill oder Netzwerkabbruch
-15. Teleport setzt roh auf Wegpunkt-Höhe, kein Bodenabgleich
-16. Buildmarke ist ein Zeitstempel, keine Versionsnummer
-17. Sitzungsbericht schreibt nur, es gibt keine Auswertung
-18. Aufzeichnung steht per Default auf an, RecOpen läuft erst beim Umschalten: es wird ohne Zutun nichts geschrieben
-19. Streamproof wird nur beim Umschalten gesetzt, nach einem Neustart mit Ja im Profil ist es nicht aktiv
-20. Damage-Mod schaltet sich bei Spectator selbsttätig ab; wer es manuell anlässt, merkt das erst an der Anzeige
+11. Der Governor hält bei Handwert still, greift aber nach Profilwechsel wieder
+12. Chams tönt nur die Materialfarbe; Rückbau hängt an ChamRestore
+13. DPI wird bei Wechsel neu gelesen, aber nicht je Monitor unterschieden
+14. RestoreAll greift bei Filter, Wächter und Sitzungsende, nicht bei Stromausfall
+15. Teleport setzt ohne Ray roh auf Wegpunkt-Höhe
+16. Buildmarke ist Zeitstempel plus Version, keine Prüfsumme
+17. Sitzungsbericht schreibt, die Auswertung läuft nur bei aktivem Trend
+18. Aufzeichnung öffnet beim Start nur, wenn das Profil es sagt
+19. Streamproof wird beim Start und nach Umschalten gesetzt
+20. Damage-Mod schaltet sich bei Spectator selbsttätig ab
 
 ## Risiko-Kurzfassung
 
