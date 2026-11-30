@@ -195,6 +195,29 @@ uptr Scan(const char*sig){
         if(ok)return gBase+i;}
     return 0;
 }
+DWORD BuildStamp(){
+    if(!gBase)return 0;
+    DWORD pe=RD<DWORD>(gBase+0x3C);
+    if(pe<0x40||pe>0x2000)return 0;
+    return RD<DWORD>(gBase+pe+8);
+}
+bool gBuildChanged=false;DWORD gBuild=0;
+void CheckBuild(){
+    gBuild=BuildStamp();
+    FILE*f=nullptr;DWORD old=0;
+    if(!fopen_s(&f,"bf_build.txt","r")){if(fscanf_s(f,"%lu",&old)!=1)old=0;fclose(f);}
+    if(!old||!gBuild)return;
+    if(old!=gBuild){gBuildChanged=true;Log(L_WARN,"Spielbuild geaendert, Offsets pruefen");}
+}
+void StoreBuild(){
+    FILE*f=nullptr;if(fopen_s(&f,"bf_build.txt","w"))return;
+    fprintf(f,"%lu\n",BuildStamp());fclose(f);gBuildChanged=false;
+}
+static const char*kCgcSigs[]={
+    "48 8B 0D ? ? ? ? 48 8B 01 FF 50 20",
+    "48 8B 0D ? ? ? ? 48 8B D9 E8 ? ? ? ?",
+    "48 8B 0D ? ? ? ? 48 85 C9 74",
+};
 bool RayInit(uptr fn,uptr world);
 bool Attach(){
     gGame=FindWindowA("Battlefield 4",nullptr);if(!gGame)return false;
@@ -202,10 +225,11 @@ bool Attach(){
     gH=OpenProcess(PROCESS_QUERY_INFORMATION|PROCESS_VM_READ|PROCESS_VM_WRITE|PROCESS_VM_OPERATION,FALSE,gPid);
     if(!gH)return false;
     if(!ResolveMod())return false;
-    uptr hit=Scan("48 8B 0D ? ? ? ? 48 8B 01 FF 50 20");
+    uptr hit=0;for(auto s:kCgcSigs){hit=Scan(s);if(hit)break;}
     if(!hit){Log(L_ERR,"CGC-Pattern nicht gefunden");return false;}
     int32_t rel=RD<int32_t>(hit+3);gCGC=RD<uptr>(hit+3+4+rel);
     if(!Valid(gCGC)){Log(L_ERR,"CGC ungueltig");return false;}
+    CheckBuild();
     uptr rs=Scan("40 53 48 83 EC 20 48 8B D9 48 8B 49 08 E8");
     if(rs&&RayInit(rs,gCGC))Log(L_INFO,"Raycast initialisiert");
     else Log(L_WARN,"Raycast nicht gefunden, Sichtpruefung passiv");
@@ -590,6 +614,7 @@ void DrawOverlay(HDC dc){
         else if(gSpec>0){char s[32];sprintf_s(s,"SPEC %d",gSpec);SetTextColor(dc,RGB(255,190,60));TextOutA(dc,20,40,s,(int)strlen(s));}
         if(Warmup()){SetTextColor(dc,RGB(160,160,220));TextOutA(dc,20,60,"WARMUP",6);}
         if(InVehicle(c)){SetTextColor(dc,RGB(120,200,255));TextOutA(dc,20,80,"VEH",3);}
+        if(gBuildChanged){SetTextColor(dc,RGB(255,120,120));TextOutA(dc,20,100,"BUILD GEAENDERT",15);}
         if(gToast[0]&&GetTickCount()-gToastAt<4000){SetTextColor(dc,RGB(255,140,140));TextOutA(dc,20,gSh-40,gToast,(int)strlen(gToast));}
     }
 }
@@ -712,6 +737,7 @@ void BuildRows(){
     gRows.push_back({"Quickscope",&cfg.qs,0});
     gRows.push_back({"Druckstufe",&cfg.edc,5});
     gRows.push_back({"Profil",&cfg.prof,6});
+    gRows.push_back({"Build markieren",&cfg.ctx,7});
     gRows.push_back({"Speichern",&cfg.prof,2});
     gRows.push_back({"Dump jetzt",&cfg.ctx,3});
     gRows.push_back({"Selbsttest",&cfg.aimKey,4});
@@ -751,6 +777,7 @@ void Act(int y){
     if(r.kind==4){FILE*f=nullptr;if(!fopen_s(&f,"bf_test.txt","w")){RunSelfTest(f);fclose(f);Log(L_INFO,"Selbsttest geschrieben");}return;}
     if(r.kind==5){cfg.edc=(cfg.edc+1)%3;ApplyPreset();return;}
     if(r.kind==6){SwitchProf(1);return;}
+    if(r.kind==7){StoreBuild();return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -779,6 +806,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.p==&cfg.fireMode)cfg.fireMode=(cfg.fireMode+(d>0?1:2))%3;
             else if(r.kind==5){cfg.edc=(cfg.edc+(d>0?1:2))%3;ApplyPreset();}
             else if(r.kind==6)SwitchProf(d>0?1:-1);
+            else if(r.kind==7)StoreBuild();
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;}
         }
@@ -845,7 +873,7 @@ int main(int argc,char**argv){
     for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--selftest"))return RunSelfTest(stdout);
         if(!strcmp(argv[i],"--collect"))return RunCollect();
-        if(!strcmp(argv[i],"--check")){bool a=Attach();printf(a?"check ok  ray=%s\n":"check FEHLER\n",gRayOk?"an":"aus");return a?0:1;}
+        if(!strcmp(argv[i],"--check")){bool a=Attach();printf(a?"check ok  ray=%s  build=%08lX\n":"check FEHLER\n",gRayOk?"an":"aus",gBuild);return a?0:1;}
     }
     LoadCfg();
     if(!Attach()){MessageBoxA(nullptr,"bf4.exe nicht gefunden.","BF4",MB_ICONERROR);return 1;}
