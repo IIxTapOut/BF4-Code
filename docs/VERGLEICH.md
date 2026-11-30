@@ -2,6 +2,8 @@
 
 Maßstab für jede Runde. Wird nach jedem Ausbauschritt neu ausgefüllt.
 
+**Stand: Commit b93004d.**
+
 ## Methode
 
 Bezugsgröße ist ein gutes, etabliertes Kaufcheat, nicht Perfektion.
