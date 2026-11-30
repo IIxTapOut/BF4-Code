@@ -1737,8 +1737,8 @@ DWORD WINAPI AimThread(LPVOID){
             if((int)(GetTickCount()-nextTick)>iv*2)nextTick=GetTickCount();
         }else Sleep(2);
 
-        if(gPanic||!gReady||!cfg.aim||cfg.aimMode==0){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;continue;}
-        if(!(GetAsyncKeyState(cfg.aimKey)&0x8000)){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;continue;}
+        if(gPanic||!gReady||!cfg.aim||cfg.aimMode==0){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;gEngage=0;continue;}
+        if(!(GetAsyncKeyState(cfg.aimKey)&0x8000)){if(gFire.held)ReleaseF();gLocked=0;trigArmed=false;gEngage=0;continue;}
         Ctx c;if(!Fetch(c))continue;
         ApplyWeapon();
         QuickScope(c);
@@ -1753,7 +1753,7 @@ DWORD WINAPI AimThread(LPVOID){
 
         int n=Build(c,gSw,gSh);
         Cand*t=Pick(n);
-        if(!t){if(gFire.held)ReleaseF();trigArmed=false;continue;}
+        if(!t){if(gFire.held)ReleaseF();trigArmed=false;gEngage=0;continue;}
         gAimPos=t->pos;
         if(!gEngage){
             RollVar();gHum.bone=PickBone();gHum.t=t->sol;gHum.acq=GetTickCount();
