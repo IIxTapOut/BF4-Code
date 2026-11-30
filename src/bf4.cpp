@@ -88,18 +88,41 @@ void Clamp(){
 }
 float RecFixS(){return cfg.recFix;}
 float SprFixS(){return cfg.sprFix;}
-void SaveCfg(){
-    FILE*f=nullptr;if(fopen_s(&f,"bf.ini.tmp","w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\n",
+const char*ProfFile(int i){static char b[16];sprintf_s(b,"bf_p%d.ini",i%3);return b;}
+const char*EdcName(int v){return v==0?"SICHER":v==1?"AUSGEW":v==2?"MASSIV":"?";}
+void ApplyPreset(){
+    switch(cfg.edc){
+    case 0:
+        cfg.fov=90.f;cfg.smooth=10.f;cfg.headPct=32;cfg.jitter=2.2f;cfg.react=160;
+        cfg.recOn=true;cfg.sprOn=true;cfg.writeAuto=true;cfg.dmgOn=false;cfg.qs=false;
+        cfg.fireMode=0;cfg.blendIdle=0.75f;cfg.blendMove=0.42f;
+        break;
+    case 1:
+        cfg.fov=110.f;cfg.smooth=8.f;cfg.headPct=40;cfg.jitter=1.5f;cfg.react=120;
+        cfg.recOn=true;cfg.sprOn=true;cfg.writeAuto=true;cfg.dmgOn=false;
+        cfg.fireMode=0;cfg.blendIdle=0.9f;cfg.blendMove=0.5f;
+        break;
+    default:
+        cfg.fov=150.f;cfg.smooth=5.f;cfg.headPct=55;cfg.jitter=0.8f;cfg.react=70;
+        cfg.recOn=true;cfg.sprOn=true;cfg.writeAuto=true;cfg.dmgOn=true;cfg.dmg=1.6f;
+        cfg.fireMode=2;cfg.blendIdle=1.f;cfg.blendMove=0.75f;
+        break;
+    }
+    Clamp();
+}
+void SaveCfgTo(const char*path){
+    FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
         RecFixS(),SprFixS(),cfg.recOn,cfg.sprOn,cfg.dmg,cfg.muzzle,cfg.edc,
-        cfg.vehAim,cfg.vehFov,cfg.vehRate,cfg.vehSpd,cfg.vehInf,cfg.dmgOn,cfg.qs);
-    fclose(f);MoveFileExA("bf.ini.tmp","bf.ini",MOVEFILE_REPLACE_EXISTING);
+        cfg.vehAim,cfg.vehFov,cfg.vehRate,cfg.vehSpd,cfg.vehInf,cfg.dmgOn,cfg.qs,cfg.prof);
+    fclose(f);
 }
-void LoadCfg(){
-    FILE*f=nullptr;if(fopen_s(&f,"bf.ini","r"))return;
+void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
+void LoadCfgFrom(const char*path){
+    FILE*f=nullptr;if(fopen_s(&f,path,"r"))return;
     char k[24];float v;
     while(fscanf_s(f,"%23[^=]=%f\n",k,(unsigned)sizeof k,&v)==2){
         if(!strcmp(k,"esp"))cfg.esp=v;else if(!strcmp(k,"radar"))cfg.radar=v;
@@ -122,8 +145,19 @@ void LoadCfg(){
         else if(!strcmp(k,"vr"))cfg.vehRate=v;else if(!strcmp(k,"vs"))cfg.vehSpd=v;
         else if(!strcmp(k,"vi"))cfg.vehInf=v;
         else if(!strcmp(k,"dmgon"))cfg.dmgOn=v;else if(!strcmp(k,"qs"))cfg.qs=v;
+        else if(!strcmp(k,"prof"))cfg.prof=(int)v;
     }
     fclose(f);Clamp();
+}
+void LoadCfg(){
+    const char*p=ProfFile(cfg.prof);FILE*t=nullptr;
+    if(fopen_s(&t,p,"r"))LoadCfgFrom("bf.ini");
+    else{fclose(t);LoadCfgFrom(p);}
+}
+void SwitchProf(int d){
+    cfg.prof=(cfg.prof+d+3)%3;
+    LoadCfgFrom(ProfFile(cfg.prof));
+    snprintf(gToast,sizeof gToast,"Profil %d geladen",cfg.prof+1);gToastAt=GetTickCount();
 }
 
 // ---------------- Memory ----------------
@@ -676,6 +710,8 @@ void BuildRows(){
     gRows.push_back({"Damage-Mod",&cfg.dmgOn,0});
     gRows.push_back({"Dmg Faktor",&cfg.dmg,1,1,4,0.1f});
     gRows.push_back({"Quickscope",&cfg.qs,0});
+    gRows.push_back({"Druckstufe",&cfg.edc,5});
+    gRows.push_back({"Profil",&cfg.prof,6});
     gRows.push_back({"Speichern",&cfg.prof,2});
     gRows.push_back({"Dump jetzt",&cfg.ctx,3});
     gRows.push_back({"Selbsttest",&cfg.aimKey,4});
@@ -685,7 +721,8 @@ void DrawMenu(HDC dc){
     HBRUSH bg=CreateSolidBrush(RGB(24,26,28));FillRect(dc,&rc,bg);DeleteObject(bg);
     SetBkMode(dc,TRANSPARENT);
     SetTextColor(dc,RGB(150,210,240));
-    TextOutA(dc,14,8,"BF4 - Einfg schliesst / Feststelltaste Panic",44);
+    char hd[64];sprintf_s(hd,"BF4  Profil %d  Druck %s",cfg.prof+1,EdcName(cfg.edc));
+    TextOutA(dc,14,8,hd,(int)strlen(hd));
     int y=30;
     for(int i=0;i<(int)gRows.size();++i){
         Row&r=gRows[i];if(i==gSel){RECT s{6,y-2,rc.right-6,y+15};
@@ -695,6 +732,8 @@ void DrawMenu(HDC dc){
         if(r.p==&cfg.aimMode)sprintf_s(v,"< %s >",cfg.aimMode==0?"AUS":cfg.aimMode==1?"KOPF":"MIX");
         else if(r.p==&cfg.writeMode)sprintf_s(v,"< %s >",cfg.writeMode?(gAngleOk?"WINKEL":"MAUS(F)"):"MAUS");
         else if(r.p==&cfg.fireMode)sprintf_s(v,"< %s >",cfg.fireMode==0?"MANUELL":cfg.fireMode==1?"TAP":"AUTO");
+        else if(r.kind==5)sprintf_s(v,"< %s >",EdcName(cfg.edc));
+        else if(r.kind==6)sprintf_s(v,"< %d >",cfg.prof+1);
         else if(r.kind==1)sprintf_s(v,"< %.2f >",*(float*)r.p);
         else if(r.kind>=2)sprintf_s(v,">");
         else sprintf_s(v,"%s",*(bool*)r.p?"AN":"AUS");
@@ -710,6 +749,8 @@ void Act(int y){
     if(r.kind==2){SaveCfg();return;}
     if(r.kind==3){Ctx c;if(Fetch(c)){FILE*f=nullptr;if(!fopen_s(&f,"bf_dump.txt","w")){DumpNode(f,"Live",c.ls,0x400);fclose(f);}}return;}
     if(r.kind==4){FILE*f=nullptr;if(!fopen_s(&f,"bf_test.txt","w")){RunSelfTest(f);fclose(f);Log(L_INFO,"Selbsttest geschrieben");}return;}
+    if(r.kind==5){cfg.edc=(cfg.edc+1)%3;ApplyPreset();return;}
+    if(r.kind==6){SwitchProf(1);return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -736,6 +777,8 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             if(r.p==&cfg.aimMode)cfg.aimMode=(cfg.aimMode+(d>0?1:2))%3;
             else if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;}
             else if(r.p==&cfg.fireMode)cfg.fireMode=(cfg.fireMode+(d>0?1:2))%3;
+            else if(r.kind==5){cfg.edc=(cfg.edc+(d>0?1:2))%3;ApplyPreset();}
+            else if(r.kind==6)SwitchProf(d>0?1:-1);
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;}
         }
