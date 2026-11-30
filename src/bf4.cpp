@@ -38,7 +38,7 @@ inline float Wrap(float a){while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;}
 inline float Rnd(){return (rand()%1000)/1000.f;}
 
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.1";
+static const char kVer[]="0.9.2";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
@@ -52,6 +52,8 @@ uptr SE_HP=0x140,SE_Bones=0x2B0,SE_Wep=0x578,SW_Wep=0x38,SW_Muzzle=0x510,WE_Proj
 uptr HC_HP=0x20,HC_Max=0x24,GR_VP=0xD30,PD_Spd=0x120,PD_Grv=0x124;
 uptr CE_Tf=0x30,CE_HP=0x140,CE_Ang=0x0A0;
 uptr WE_DmgMin=0x2D0,WE_DmgMax=0x2D4,WE_Zoom=0x330;
+// B1: Rueckstoss und Streuung jetzt in der Offset-Tabelle, damit der Prueflauf sie sieht
+uptr WE_Rec1=0x2B0,WE_Rec2=0x2B4,WE_Spr1=0x2C0,WE_Spr2=0x2C4,WE_Spr3=0x2C8;
 // Kandidaten ab Block 8, alle ungeprueft
 uptr CP_Name=0x1D0,WE_Ammo=0x2E0,WE_AmmoMax=0x2E4;
 uptr SE_Mat=0x4A0,MAT_Base=0x28,CE_Type=0x1C0;
@@ -88,7 +90,7 @@ struct Cfg{
     bool trig=false,ammoGuard=true,recComp=false,fitts=false,fatigue=false,visTol=false;
     bool cham=false,vehEsp=false,vehRocket=false,vehBoat=false,vehAir=false;
     bool specSuspend=false,fly=false,kpm=false,report=true,losStrict=true;
-    bool autoProf=false,trend=true;
+    bool autoProf=false,trend=true,dmgSafe=true;
     int aimMode=2,writeMode=1,ctx=0,fireMode=0,boxStyle=0,boneSel=0,frameHz=0;
     float fov=110.f,smooth=8.f,maxDist=400.f,jitter=1.5f,blendIdle=0.9f,blendMove=0.5f;
     float rayTol=1.2f,radarRange=80.f,radarZoom=1.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
@@ -197,7 +199,7 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\nap=%d\ntrn=%d\ndms=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
@@ -211,7 +213,7 @@ void SaveCfgTo(const char*path){
         cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2],
         cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd,
         cfg.specSuspend,cfg.fly,cfg.flyKey,cfg.flySpd,cfg.tpKey,cfg.kpm,cfg.report,cfg.losStrict,
-        cfg.autoProf,cfg.trend);
+        cfg.autoProf,cfg.trend,cfg.dmgSafe);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -271,6 +273,7 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"tpk"))cfg.tpKey=(int)v;else if(!strcmp(k,"kpm"))cfg.kpm=v;
         else if(!strcmp(k,"rep"))cfg.report=v;else if(!strcmp(k,"lst"))cfg.losStrict=v;
         else if(!strcmp(k,"ap"))cfg.autoProf=v;else if(!strcmp(k,"trn"))cfg.trend=v;
+        else if(!strcmp(k,"dms"))cfg.dmgSafe=v;
     }
     fclose(f);Clamp();
 }
@@ -338,6 +341,15 @@ float gRecAcc=0.f;
 int gLastShots=0;
 DWORD gLostAt=0;
 V3 gFlyPos{};
+
+// B1: Merker aus dem Prueflauf, 1 = Rueckstoss verdaechtig, 2 = Streuung verdaechtig
+int gWrBad=0;
+// B5: Handwert am Kopfanteil gesetzt, Governor haelt still
+bool gGovHold=false;
+// B6: Spectator, der uns im Blick hat
+int gSpecSoldier=0;bool gSpecOnUs=false;DWORD gSpecOnUsAt=0;
+// B3: Fahrzeugtyp mit verdrehtem Turm
+int gVehSuspect=-1;
 
 template<class T>T RD(uptr a){T v{};ReadProcessMemory(gH,(LPCVOID)a,&v,sizeof(T),nullptr);return v;}
 template<class T>void WR(uptr a,T v){WriteProcessMemory(gH,(LPVOID)a,&v,sizeof(T),nullptr);}
@@ -475,6 +487,13 @@ void StoreBuild(){
     FILE*f=nullptr;if(fopen_s(&f,"bf_build.txt","w"))return;
     fprintf(f,"%s %lu\n",kVer,BuildStamp());fclose(f);gBuildChanged=false;
 }
+// B1: Pruefergebnis fuer Rueckstoss und Streuung lesen
+void ReadWrFlags(){
+    FILE*f=nullptr;if(fopen_s(&f,"bf_wr.txt","r"))return;
+    int a=0,b=0;if(fscanf_s(f,"%d %d",&a,&b)==2)gWrBad=(a?1:0)|(b?2:0);
+    fclose(f);
+    if(gWrBad)Log(L_WARN,"Rueckstoss/Streuung als verdaechtig markiert, Faktor 1.0");
+}
 static const char*kCgcSigs[]={
     "48 8B 0D ? ? ? ? 48 8B 01 FF 50 20",
     "48 8B 0D ? ? ? ? 48 8B D9 E8 ? ? ? ?",
@@ -491,7 +510,7 @@ bool Attach(){
     if(!hit){Log(L_ERR,"CGC-Pattern nicht gefunden");return false;}
     int32_t rel=RD<int32_t>(hit+3);gCGC=RD<uptr>(hit+3+4+rel);
     if(!Valid(gCGC)){Log(L_ERR,"CGC ungueltig");return false;}
-    CheckBuild();
+    CheckBuild();ReadWrFlags();
     uptr rs=Scan("40 53 48 83 EC 20 48 8B D9 48 8B 49 08 E8");
     if(rs&&RayInit(rs,gCGC))Log(L_INFO,"Raycast initialisiert");
     else Log(L_WARN,"Raycast nicht gefunden, Sichtpruefung passiv");
@@ -680,6 +699,7 @@ V3 Predict(V3 t,V3 tv,V3 o,const Ball&b){
 }
 int ClsIdx(int c){return c==1?0:c==3?2:1;}
 float RecFactor(int cls){
+    if(gWrBad&1)return 1.f;
     if(cfg.writeAuto){
         float h=HsR();
         if(h>44.f)return 0.35f;if(h<28.f)return 0.18f;
@@ -687,8 +707,18 @@ float RecFactor(int cls){
     return cfg.clsRec[ClsIdx(cls)];
 }
 float SprFactor(int cls){
+    if(gWrBad&2)return 1.f;
     if(cfg.writeAuto&&HsR()>44.f)return 0.62f;
     return cfg.clsSpr[ClsIdx(cls)];
+}
+// B2: sicherer Modus hebt nur das Minimum auf den Klassenmedian
+float DmgMedian(int cls){
+    switch(cls){
+    case 1:return 18.f;
+    case 3:return 55.f;
+    case 2:return 24.f;
+    default:return 20.f;
+    }
 }
 void ApplyWeapon(){
     if(!cfg.recOn&&!cfg.sprOn&&!cfg.dmgOn)return;
@@ -698,9 +728,22 @@ void ApplyWeapon(){
     int cls=Classify(ResolveBall(gLS));
     auto putR=[&](uptr a,float f,float lo,float hi){float o=RD<float>(a);if(o>lo&&o<hi){gSaved.push_back({a,o});WR<float>(a,o*f);}};
     float r=RecFactor(cls),s=SprFactor(cls);
-    if(cfg.recOn){putR(wep+0x2B0,r,0.001f,50.f);putR(wep+0x2B4,r,0.001f,50.f);}
-    if(cfg.sprOn){putR(wep+0x2C0,s,0.001f,50.f);putR(wep+0x2C4,s,0.001f,50.f);putR(wep+0x2C8,s,0.001f,50.f);}
-    if(cfg.dmgOn){putR(wep+O.WE_DmgMin,cfg.dmg,1.f,300.f);putR(wep+O.WE_DmgMax,cfg.dmg,1.f,300.f);}
+    if(cfg.recOn){putR(wep+O.WE_Rec1,r,0.001f,50.f);putR(wep+O.WE_Rec2,r,0.001f,50.f);}
+    if(cfg.sprOn){putR(wep+O.WE_Spr1,s,0.001f,50.f);putR(wep+O.WE_Spr2,s,0.001f,50.f);putR(wep+O.WE_Spr3,s,0.001f,50.f);}
+    if(cfg.dmgOn){
+        float mn=RD<float>(wep+O.WE_DmgMin),mx=RD<float>(wep+O.WE_DmgMax);
+        if(mn>0.5f&&mn<300.f&&mx>0.5f&&mx<300.f){
+            gSaved.push_back({wep+O.WE_DmgMin,mn});
+            if(cfg.dmgSafe){
+                float t=DmgMedian(cls);
+                WR<float>(wep+O.WE_DmgMin,mn<t?t:mn);
+            }else{
+                gSaved.push_back({wep+O.WE_DmgMax,mx});
+                WR<float>(wep+O.WE_DmgMin,mn*cfg.dmg);
+                WR<float>(wep+O.WE_DmgMax,mx*cfg.dmg);
+            }
+        }
+    }
     DirtySave();
 }
 void QuickScope(const Ctx&c){
@@ -760,6 +803,43 @@ int RunReplay(){
     fclose(f);if(o)fclose(o);
     Toast("Wiedergabe: %d Zeilen, %d Abweichung",n,bad);
     return bad?1:0;
+}
+
+// B4: Kalibrier-Assistent, Vorschlaege aus der eigenen Aufzeichnung
+int RunCalib(){
+    FILE*f=nullptr;if(fopen_s(&f,"bf_rec.txt","r")){Toast("keine Aufzeichnung");return 2;}
+    double sum[4]={0,0,0,0};int cnt[4]={0,0,0,0};char line[320];
+    while(fgets(line,sizeof line,f)){
+        if(line[0]=='#')continue;
+        V3 fr{},tg{},vl{};float spd=0,grv=0,yw=0,pt=0;
+        int got=sscanf_s(line,"%f %f %f | %f %f %f | %f %f %f | %f %f | %f %f",
+            &fr.x,&fr.y,&fr.z,&tg.x,&tg.y,&tg.z,&vl.x,&vl.y,&vl.z,&spd,&grv,&yw,&pt);
+        if(got!=13)continue;
+        Ball b;b.spd=spd;b.grv=grv;b.ok=spd>30.f&&spd<3000.f;
+        V3 p=Predict(tg,vl,fr,b);
+        V3 d{p.x-fr.x,p.y-fr.y,p.z-fr.z};float l=maxf(Len(d),0.001f);
+        float y2=atan2f(d.x,d.z),p2=-asinf(d.y/l);
+        float e=(fabsf(Wrap(y2-yw))+fabsf(p2-pt))*57.2958f;
+        int c=Classify(b);if(c<0||c>3)continue;
+        sum[c]+=e;++cnt[c];
+    }
+    fclose(f);
+    FILE*o=nullptr;if(fopen_s(&o,"bf_calib.txt","w"))return 2;
+    fprintf(o,"Kalibrierung aus bf_rec.txt\n\n");
+    const char*nm[4]={"UNBEKANNT","NAH","MITTEL","FERN"};
+    for(int c=0;c<4;++c){
+        if(cnt[c]<10){fprintf(o,"%-10s zu wenig Zeilen (%d)\n",nm[c],cnt[c]);continue;}
+        double avg=sum[c]/cnt[c];
+        float tz=(float)std::clamp(avg*0.4,0.10,0.90);
+        int rt=(int)std::clamp(160.0-avg*6.0,40.0,200.0);
+        float sm=(float)std::clamp(6.0+avg*2.5,1.0,15.0);
+        fprintf(o,"%-10s n=%d  mittlere Abweichung %.3f Grad\n  Vorschlag Totzone %.2f  Reaktion %d ms  Smooth %.1f\n",
+            nm[c],cnt[c],avg,tz,rt,sm);
+    }
+    fprintf(o,"\nTotzone steht fest im Code (0.35 * Zoom). Vorschlaege dienen dem Abgleich, nicht dem Selbstsetzen.\n");
+    fclose(o);
+    Toast("Kalibrierung: bf_calib.txt");
+    return 0;
 }
 
 // ---------------- Raycast ----------------
@@ -911,10 +991,19 @@ int Burst(int cls){switch(cls){case 1:return 8;case 2:return 5;case 3:return 1;d
 bool gVehOk=true;DWORD gVehWarn=0;
 bool IsAir(int t){return t>=100&&t<400;}
 bool IsBoat(int t){return t>=400&&t<600;}
+// B3: Turmlayout je Typ, Vorzeichen und Nachlauf
+struct Turret{float yawSign,pitchSign;bool lead;};
+Turret TurretOf(int t){
+    if(IsAir(t))return{1.f,-1.f,true};
+    if(IsBoat(t))return{1.f,1.f,false};
+    if(t>=0&&t<100)return{1.f,-1.f,false};
+    return{1.f,-1.f,true};
+}
 void VehTick(const Ctx&c){
     if(!cfg.vehAim){if(gFire.held)ReleaseF();return;}
     uptr own=RD<uptr>(c.lp+O.CP_Ctl);if(!VObj(own))return;
     int ownType=RD<int>(own+O.CE_Type);
+    Turret tur=TurretOf(ownType);
     bool air=cfg.vehAir&&IsAir(ownType);
     V3 opos=RD<V3>(own+O.CE_Tf+0x30);
     float yaw=RD<float>(own+O.CE_Ang),pit=RD<float>(own+O.CE_Ang+4);
@@ -928,6 +1017,7 @@ void VehTick(const Ctx&c){
     float leadSpd=ownBall.ok?ownBall.spd:cfg.vehSpd;
     float dropK=air?0.f:1.f;
     if(cfg.vehRocket)leadSpd=cfg.rakSpd;
+    bool lead=tur.lead&&gVehSuspect!=ownType;
     uptr best=0;V3 bp{};float ba=1e9f;int cnt=0;
     for(int i=0;i<64&&cnt<16;++i){
         uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;++cnt;
@@ -951,19 +1041,21 @@ void VehTick(const Ctx&c){
         float a=sqrtf(Wrap(atan2f(dv.x,dv.z)-yaw)*Wrap(atan2f(dv.x,dv.z)-yaw)
             +(-asinf(dv.y/l)-pit)*(-asinf(dv.y/l)-pit))*57.2958f;
         if(a>cfg.vehFov)continue;
-        auto it=gMem.find(cp);
-        if(it!=gMem.end()){
-            float dt=(GetTickCount()-it->second.seen)/1000.f;
-            if(dt>0.02f&&dt<1.5f){
-                V3 v{(p.x-it->second.p.x)/dt,(p.y-it->second.p.y)/dt,(p.z-it->second.p.z)/dt};
-                if(Len(v)<70.f){
-                    float tt=d/maxf(leadSpd,1.f);
-                    V3 q{p.x+v.x*tt,p.y+v.y*tt+0.5f*9.81f*dropK*tt*tt,p.z+v.z*tt};
-                    V3 dq{q.x-opos.x,q.y-opos.y,q.z-opos.z};float lq=Len(dq);
-                    if(lq>1.f){
-                        float dyq=Wrap(atan2f(dq.x,dq.z)-yaw),dpq=-asinf(dq.y/lq)-pit;
-                        float a2=sqrtf(dyq*dyq+dpq*dpq)*57.2958f;
-                        if(a2<ba){ba=a2;best=cp;bp=q;continue;}
+        if(lead){
+            auto it=gMem.find(cp);
+            if(it!=gMem.end()){
+                float dt=(GetTickCount()-it->second.seen)/1000.f;
+                if(dt>0.02f&&dt<1.5f){
+                    V3 v{(p.x-it->second.p.x)/dt,(p.y-it->second.p.y)/dt,(p.z-it->second.p.z)/dt};
+                    if(Len(v)<70.f){
+                        float tt=d/maxf(leadSpd,1.f);
+                        V3 q{p.x+v.x*tt,p.y+v.y*tt+0.5f*9.81f*dropK*tt*tt,p.z+v.z*tt};
+                        V3 dq{q.x-opos.x,q.y-opos.y,q.z-opos.z};float lq=Len(dq);
+                        if(lq>1.f){
+                            float dyq=Wrap(atan2f(dq.x,dq.z)-yaw),dpq=-asinf(dq.y/lq)-pit;
+                            float a2=sqrtf(dyq*dyq+dpq*dpq)*57.2958f;
+                            if(a2<ba){ba=a2;best=cp;bp=q;continue;}
+                        }
                     }
                 }
             }
@@ -976,12 +1068,24 @@ void VehTick(const Ctx&c){
     float dt=(n-last)/1000.f;last=n;if(dt<=0.f||dt>0.2f)dt=0.016f;
     V3 dv{bp.x-opos.x,bp.y-opos.y,bp.z-opos.z};float l=Len(dv);if(l<1.f)return;
     float cy=RD<float>(own+O.CE_Ang),cpit=RD<float>(own+O.CE_Ang+4);
-    float dy=Wrap(atan2f(dv.x,dv.z)-cy)+(Rnd()-0.5f)*0.35f;
-    float dp=(-asinf(dv.y/l))-cpit+(Rnd()-0.5f)*0.35f;
+    float dy=Wrap(atan2f(dv.x,dv.z)-cy)*tur.yawSign+(Rnd()-0.5f)*0.35f;
+    float dp=((-asinf(dv.y/l))-cpit)*tur.pitchSign+(Rnd()-0.5f)*0.35f;
     float rate=air?cfg.vehAirRate:cfg.vehRate;
     float ms=rate*dt*0.0174533f;
     dy=std::clamp(dy,-ms,ms);dp=std::clamp(dp,-ms,ms);
     WR<float>(own+O.CE_Ang,cy+dy);WR<float>(own+O.CE_Ang+4,cpit+dp);
+    // Gegenprobe: dreht der Turm gegen den Befehl, Typ als verdaechtig merken
+    static float prevYaw=0,lastCmd=0;static int contra=0;
+    float meas=RD<float>(own+O.CE_Ang);
+    if(fabsf(meas-prevYaw)>1e-4f&&fabsf(lastCmd)>1e-4f){
+        if((meas-prevYaw)*lastCmd<0.f)++contra;else contra=0;
+    }
+    prevYaw=meas;lastCmd=dy;
+    if(contra>=3&&gVehSuspect!=ownType){
+        contra=0;gVehSuspect=ownType;
+        FILE*f=nullptr;if(!fopen_s(&f,"bf_vehsus.txt","a")){fprintf(f,"Typ %d verdreht, Vorhalt aus\n",ownType);fclose(f);}
+        Log(L_WARN,"Turmlayout Typ %d verdreht, Vorhalt aus",ownType);
+    }
     if(cfg.fireMode==2){if(ba<2.5f){if(!gFire.held)PressF();}else if(gFire.held)ReleaseF();}
     else if(gFire.held)ReleaseF();
 }
@@ -1020,11 +1124,14 @@ float HsR(){return cfg.kills?100.f*cfg.hs/cfg.kills:0.f;}
 float Kpm(){return (gStarted&&GetTickCount()>gStarted)?cfg.kills/((GetTickCount()-gStarted)/60000.f+0.01f):0.f;}
 
 void PollSpec(const Ctx&c){
-    int n=0;
+    int n=0,ns=0;
     for(int i=0;i<64;++i){
         uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;
         uptr sp=RD<uptr>(cp+O.CP_SP);if(!VObj(sp))continue;
-        if(!VObj(RD<uptr>(sp+O.SP_Soldier))&&RD<int>(sp+O.SP_Team)==0){
+        if(RD<int>(sp+O.SP_Team)!=0)continue;
+        bool has=VObj(RD<uptr>(sp+O.SP_Soldier));
+        if(has)++ns;
+        else{
             if(n<3){
                 char nm[24];
                 if(ReadName(cp,nm,24))strcpy_s(gSpecName[n],nm);
@@ -1033,8 +1140,13 @@ void PollSpec(const Ctx&c){
             ++n;
         }
     }
-    if(n>gSpec)gSpecSeen=GetTickCount();
+    if(n>gSpec||ns>0)gSpecSeen=GetTickCount();
     gSpec=n;gSpecNames=n>3?3:n;
+    // B6: jeder Team-0-Posten zaehlt, auch mit Soldatenmodell
+    bool on=(n>0||ns>0);
+    if(on&&!gSpecOnUs)gSpecOnUsAt=GetTickCount();
+    gSpecOnUs=on;
+    gSpecSoldier=ns;
 }
 
 // ---------------- Zeichnen ----------------
@@ -1254,13 +1366,16 @@ void DrawOverlay(HDC dc){
         SetTextColor(dc,gPanic?RGB(255,200,60):RGB(120,220,140));
         TextOutA(dc,20+ox,20+oy,b,(int)strlen(b));
         if(gPanic)TextOutA(dc,20+ox,40+oy,"PANIC",5);
-        else if(gSpec>0){
-            char s[96];sprintf_s(s,"SPEC %d",gSpec);
+        else if(gSpec>0||gSpecSoldier>0){
+            char s[96];sprintf_s(s,"SPEC %d",gSpec+gSpecSoldier);
             SetTextColor(dc,RGB(255,190,60));TextOutA(dc,20+ox,40+oy,s,(int)strlen(s));
             for(int i=0;i<gSpecNames;++i)TextOutA(dc,20+ox,58+oy+i*16,gSpecName[i],(int)strlen(gSpecName[i]));
         }
-        int yy=gSpec>0?58+gSpecNames*16:60;
+        int yy=(gSpec>0||gSpecSoldier>0)?58+gSpecNames*16:60;
+        if(gSpecOnUs&&GetTickCount()-gSpecOnUsAt<3000){SetTextColor(dc,RGB(255,120,120));TextOutA(dc,20+ox,yy+oy,"SPEC AUF DIR",12);yy+=20;}
         if(gSuspend){SetTextColor(dc,RGB(255,170,80));TextOutA(dc,20+ox,yy+oy,"SUSPEND",7);yy+=20;}
+        if(gGovHold){SetTextColor(dc,RGB(200,180,255));TextOutA(dc,20+ox,yy+oy,"KOPF FEST",9);yy+=20;}
+        if(gWrBad){SetTextColor(dc,RGB(255,150,90));TextOutA(dc,20+ox,yy+oy,gWrBad==3?"WR VERDACHT":"WR TEIL",(int)strlen(gWrBad==3?"WR VERDACHT":"WR TEIL"));yy+=20;}
         if(cfg.trig){SetTextColor(dc,RGB(255,210,90));TextOutA(dc,20+ox,yy+oy,"TRIG",4);yy+=20;}
         if(!gAmmoOk){SetTextColor(dc,RGB(255,140,60));TextOutA(dc,20+ox,yy+oy,"NACHLADEN",9);yy+=20;}
         if(cfg.kpm){char s[48];sprintf_s(s,"KPM %.1f",Kpm());
@@ -1275,6 +1390,7 @@ void DrawOverlay(HDC dc){
         if(gBuildChanged){SetTextColor(dc,RGB(255,120,120));TextOutA(dc,20+ox,yy+oy,"BUILD GEAENDERT",15);yy+=20;}
         if(cfg.cham){SetTextColor(dc,RGB(120,255,200));TextOutA(dc,20+ox,yy+oy,"CHAMS",5);yy+=20;}
         if(gDmgAuto){SetTextColor(dc,RGB(255,200,120));TextOutA(dc,20+ox,yy+oy,"DMG AUTO AUS",12);yy+=20;}
+        if(cfg.dmgOn&&HsR()>45.f){SetTextColor(dc,RGB(255,170,110));TextOutA(dc,20+ox,yy+oy,"HS+DAMAGE",9);yy+=20;}
         if(cfg.rec){SetTextColor(dc,RGB(255,150,220));TextOutA(dc,20+ox,yy+oy,"REC",3);}
         if(gToast[0]&&GetTickCount()-gToastAt<4000){SetTextColor(dc,RGB(255,140,140));TextOutA(dc,20+ox,gSh-40+oy,gToast,(int)strlen(gToast));}
     }
@@ -1346,15 +1462,20 @@ int RunCollect(){
 }
 
 // ---------------- Prueflauf ----------------
-int gProbeSus=0;
+int gProbeSus=0;int gProbeWrR=0,gProbeWrS=0;
 void PLine(FILE*f,const char*name,uptr a,const char*val,bool ok){
     if(!ok)++gProbeSus;
     fprintf(f,"%-14s %016llX  %-26s %s\n",name,(unsigned long long)a,val,ok?"ok":"VERDACHT");
 }
+void WrFlagsSave(){
+    FILE*f=nullptr;if(fopen_s(&f,"bf_wr.txt","w"))return;
+    fprintf(f,"%d %d\n",gProbeWrR,gProbeWrS);fclose(f);
+    gWrBad=(gProbeWrR?1:0)|(gProbeWrS?2:0);
+}
 int RunProbe(){
     if(!gH&&!Attach()){Log(L_ERR,"attach fehlgeschlagen");return 1;}
     FILE*f=nullptr;if(fopen_s(&f,"bf_probe.txt","w"))return 2;
-    gProbeSus=0;char b[80];
+    gProbeSus=0;gProbeWrR=0;gProbeWrS=0;char b[80];
     fprintf(f,"== Prueflauf ==\nbase=%p size=0x%zX build=%08lX ray=%s\n\n",
         (void*)gBase,gSize,gBuild,gRayOk?"an":"aus");
     uptr cgc=RD<uptr>(gCGC);
@@ -1445,6 +1566,17 @@ int RunProbe(){
                                 int am=RD<int>(wp+O.WE_Ammo),amx=RD<int>(wp+O.WE_AmmoMax);
                                 sprintf_s(b,"%d / %d",am,amx);
                                 PLine(f,"Munition",wp+O.WE_Ammo,b,am>=0&&am<=999&&amx>=1&&amx<=999);
+                                // B1: Rueckstoss und Streuung jetzt im Prueflauf
+                                float r1=RD<float>(wp+O.WE_Rec1),r2=RD<float>(wp+O.WE_Rec2);
+                                sprintf_s(b,"%.3f / %.3f",r1,r2);
+                                bool rok=(r1>0.001f&&r1<50.f&&r2>0.001f&&r2<50.f);
+                                PLine(f,"Recoil",wp+O.WE_Rec1,b,rok);
+                                if(!rok)gProbeWrR=1;
+                                float s1=RD<float>(wp+O.WE_Spr1),s2=RD<float>(wp+O.WE_Spr2),s3=RD<float>(wp+O.WE_Spr3);
+                                sprintf_s(b,"%.3f / %.3f / %.3f",s1,s2,s3);
+                                bool sok=(s1>0.001f&&s1<50.f&&s2>0.001f&&s2<50.f&&s3>0.001f&&s3<50.f);
+                                PLine(f,"Spread",wp+O.WE_Spr1,b,sok);
+                                if(!sok)gProbeWrS=1;
                                 uptr pd=RD<uptr>(wp+O.WE_Proj);
                                 sprintf_s(b,"%p",(void*)pd);PLine(f,"ProjData",wp+O.WE_Proj,b,Valid(pd));
                                 if(Valid(pd)){
@@ -1459,6 +1591,7 @@ int RunProbe(){
             }
         }
     }
+    WrFlagsSave();
     fprintf(f,"\nERGEBNIS: %d verdaechtig\n",gProbeSus);
     fclose(f);
     Toast("Prueflauf: %d verdaechtig",gProbeSus);
@@ -1496,10 +1629,12 @@ int RunSelfTest(FILE*o){
     int trBak=cfg.trigPx;cfg.trigPx=99;Clamp();T(cfg.trigPx==60,"clamp_trp");cfg.trigPx=trBak;
     int bs2=cfg.boneSel;cfg.boneSel=9;Clamp();T(cfg.boneSel==3,"clamp_bone");cfg.boneSel=bs2;
     T(ClsIdx(1)==0&&ClsIdx(2)==1&&ClsIdx(3)==2,"klassenindex");
-    T(RecFactor(2)>0.f&&RecFactor(2)<1.f,"recfaktor");
-    T(SprFactor(2)>0.f&&SprFactor(2)<1.f,"sprfaktor");
+    T(RecFactor(2)>0.f&&RecFactor(2)<=1.f,"recfaktor");
+    T(SprFactor(2)>0.f&&SprFactor(2)<=1.f,"sprfaktor");
+    T(DmgMedian(1)<DmgMedian(2)&&DmgMedian(2)<DmgMedian(3),"dmgmedian");
     T(IsAir(150)&&!IsAir(20)&&IsBoat(450)&&!IsBoat(20),"fahrzeugtyp");
     T(IsAir(99)==false&&IsBoat(600)==false,"typgrenzen");
+    T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
@@ -1571,6 +1706,7 @@ void BuildRows(){
     Add("Smooth",&cfg.smooth,1,1,1,15,0.5f);
     Add("Reaktion ms",&cfg.react,1,1,0,400,10);
     Add("Head %",&cfg.headPct,1,1,0,100,5);
+    Add("Head fest",&cfg.headPct,25,1);
     Add("Max Distanz",&cfg.maxDist,1,1,50,800,25);
     Add("Jitter",&cfg.jitter,1,1,0,4,0.2f);
     Add("Fitts-Kurve",&cfg.fitts,0,1);
@@ -1605,6 +1741,7 @@ void BuildRows(){
     Add("Trigger ms",&cfg.trigDelay,1,2,0,400,10);
     Add("Trigger px",&cfg.trigPx,1,2,1,60,1);
     Add("Damage-Mod",&cfg.dmgOn,0,2);
+    Add("Damage sicher",&cfg.dmgSafe,0,2);
     Add("Dmg Faktor",&cfg.dmg,1,2,1,4,0.1f);
     Add("Quickscope",&cfg.qs,0,2);
 
@@ -1630,6 +1767,7 @@ void BuildRows(){
     Add("Prueflauf",&cfg.ctx,11,4);
     Add("Dump jetzt",&cfg.ctx,3,4);
     Add("Selbsttest",&cfg.aimKey,4,4);
+    Add("Kalibrierung",&cfg.ctx,26,4);
     Add("Export",&cfg.ctx,18,4);
     Add("Import",&cfg.ctx,19,4);
     Add("Wiedergabe",&cfg.ctx,20,4);
@@ -1672,6 +1810,7 @@ void AutoProf(){
     Toast("Auto-Profil %d",cfg.prof+1);
 }
 void SetCls(int v){cfg.cls=std::clamp(v,1,3);AutoProf();}
+void SetHead(int v){cfg.headPct=std::clamp(v,0,100);gGovHold=true;}
 
 void DrawMenu(HDC dc){
     RECT rc;GetClientRect(gMenu,&rc);
@@ -1702,6 +1841,7 @@ void DrawMenu(HDC dc){
         SetTextColor(dc,RGB(225,225,225));TextOutA(dc,x,y,r.lbl,(int)strlen(r.lbl));
         char v[40]{};
         if(gCapture&&(r.kind==8||r.kind==9||r.kind==10||r.kind==24))sprintf_s(v,"< Taste >");
+        else if(r.kind==25)sprintf_s(v,"%s",gGovHold?"FEST":"AUTO");
         else if(r.p==&cfg.aimMode)sprintf_s(v,"< %s >",cfg.aimMode==0?"AUS":cfg.aimMode==1?"KOPF":"MIX");
         else if(r.p==&cfg.writeMode)sprintf_s(v,"< %s >",cfg.writeMode?(gAngleOk?"WINKEL":"MAUS(F)"):"MAUS");
         else if(r.p==&cfg.fireMode)sprintf_s(v,"< %s >",cfg.fireMode==0?"MANUELL":cfg.fireMode==1?"TAP":"AUTO");
@@ -1739,8 +1879,8 @@ void ActIdx(int j){
     if(r.kind==2){SaveCfg();Toast("Profil gespeichert");return;}
     if(r.kind==3){Ctx c;if(Fetch(c)){FILE*f=nullptr;if(!fopen_s(&f,"bf_dump.txt","w")){DumpNode(f,"Live",c.ls,0x400);fclose(f);Toast("Dump geschrieben");}}return;}
     if(r.kind==4){FILE*f=nullptr;if(!fopen_s(&f,"bf_test.txt","w")){RunSelfTest(f);fclose(f);Log(L_INFO,"Selbsttest geschrieben");}return;}
-    if(r.kind==5){cfg.edc=(cfg.edc+1)%3;ApplyPreset();return;}
-    if(r.kind==6){SwitchProf(1);return;}
+    if(r.kind==5){cfg.edc=(cfg.edc+1)%3;ApplyPreset();gGovHold=false;return;}
+    if(r.kind==6){SwitchProf(1);gGovHold=false;return;}
     if(r.kind==7){StoreBuild();Toast("Build markiert");return;}
     if(r.kind==8){gCapture=1;return;}
     if(r.kind==9){gCapture=2;return;}
@@ -1757,10 +1897,12 @@ void ActIdx(int j){
     if(r.kind==22){cfg.boneSel=(cfg.boneSel+1)%4;return;}
     if(r.kind==23){if(TeleportTo(gAimPos))Toast("Teleport");else Toast("kein Ziel");return;}
     if(r.kind==24){gCapture=(r.p==&cfg.flyKey)?5:4;return;}
+    if(r.kind==25){gGovHold=!gGovHold;return;}
+    if(r.kind==26){RunCalib();return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
-    if(r.kind==1){float*f=(float*)r.p;*f=minf(*f+r.st,r.hi);return;}
+    if(r.kind==1){float*f=(float*)r.p;*f=minf(*f+r.st,r.hi);if(r.p==&cfg.headPct)gGovHold=true;return;}
     bool*b=(bool*)r.p;*b=!*b;
     if(r.p==&cfg.streamproof)SetWindowDisplayAffinity(gOver,cfg.streamproof?WDA_EXCLUDEFROMCAPTURE:WDA_NONE);
     if(r.p==&cfg.rec){if(cfg.rec)RecOpen();else RecClose();}
@@ -1829,8 +1971,8 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             if(r.p==&cfg.aimMode)cfg.aimMode=(cfg.aimMode+(d>0?1:2))%3;
             else if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;}
             else if(r.p==&cfg.fireMode)cfg.fireMode=(cfg.fireMode+(d>0?1:2))%3;
-            else if(r.kind==5){cfg.edc=(cfg.edc+(d>0?1:2))%3;ApplyPreset();}
-            else if(r.kind==6)SwitchProf(d>0?1:-1);
+            else if(r.kind==5){cfg.edc=(cfg.edc+(d>0?1:2))%3;ApplyPreset();gGovHold=false;}
+            else if(r.kind==6){SwitchProf(d>0?1:-1);gGovHold=false;}
             else if(r.kind==7)StoreBuild();
             else if(r.kind==8)CycleKey(&cfg.aimKey,kAimKeys,6,d>0?1:-1);
             else if(r.kind==9)CycleKey(&cfg.panicKey,kPanicKeys,5,d>0?1:-1);
@@ -1840,7 +1982,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==15){SetCls((d>0)?(cfg.cls%3+1):((cfg.cls+1)%3+1));}
             else if(r.kind==21){cfg.boxStyle=(cfg.boxStyle+(d>0?1:2))%3;}
             else if(r.kind==22){cfg.boneSel=(cfg.boneSel+(d>0?1:3))%4;}
-            else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
+            else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);if(r.p==&cfg.headPct)gGovHold=true;}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;if(r.p==&cfg.cham&&!cfg.cham)ChamRestore();}
         }
         if(gSel<gScroll)gScroll=gSel;
@@ -1915,7 +2057,8 @@ DWORD WINAPI AimThread(LPVOID){
             if(fresh){
                 RollVar();gHum.bone=PickBone();gHum.acq=GetTickCount();
                 static DWORD govAt=0;
-                if(cfg.kills>=10&&GetTickCount()-govAt>20000){
+                // B5: Handwert haelt den Governor still
+                if(!gGovHold&&cfg.kills>=10&&GetTickCount()-govAt>20000){
                     govAt=GetTickCount();float hs=HsR();
                     if(hs>45.f&&cfg.headPct>20)cfg.headPct--;
                     else if(hs<32.f&&cfg.headPct<60)cfg.headPct++;
@@ -1946,7 +2089,7 @@ DWORD WINAPI AimThread(LPVOID){
             if(VObj(sw)){
                 uptr wep=RD<uptr>(sw+O.SW_Wep);
                 if(VObj(wep)){
-                    float r0=RD<float>(wep+0x2B0);
+                    float r0=RD<float>(wep+O.WE_Rec1);
                     if(r0>0.f&&r0<20.f&&gFire.shots>gLastShots)
                         gRecAcc+=r0*(float)(gFire.shots-gLastShots);
                     gLastShots=gFire.shots;
@@ -1973,6 +2116,8 @@ DWORD WINAPI AimThread(LPVOID){
         float dead=0.35f*Zoom(c.vp);
         bool writeOk=(pixErr>dead);
         if(gSuspend){++wrTick;if(wrTick&1)writeOk=false;}
+        // B6: Spectator hat uns im Blick, die ersten drei Sekunden ganz aus
+        if(gSpecOnUs&&GetTickCount()-gSpecOnUsAt<3000)writeOk=false;
         if(writeOk){
             if(!mousePath){
                 V3 off{jx*0.02f,jy*0.02f,0.f};
@@ -2013,6 +2158,7 @@ int main(int argc,char**argv){
         if(!strcmp(argv[i],"--collect"))return RunCollect();
         if(!strcmp(argv[i],"--probe"))return RunProbe();
         if(!strcmp(argv[i],"--replay"))return RunReplay();
+        if(!strcmp(argv[i],"--calib"))return RunCalib();
         if(!strcmp(argv[i],"--check")){bool a=Attach();printf(a?"check ok  ray=%s  build=%08lX\n":"check FEHLER\n",gRayOk?"an":"aus",gBuild);return a?0:1;}
     }
     LoadCfg();
