@@ -702,6 +702,104 @@ int RunCollect(){
     return 0;
 }
 
+// ---------------- Prueflauf ----------------
+int gProbeSus=0;
+void PLine(FILE*f,const char*name,uptr a,const char*val,bool ok){
+    if(!ok)++gProbeSus;
+    fprintf(f,"%-14s %016llX  %-26s %s\n",name,(unsigned long long)a,val,ok?"ok":"VERDACHT");
+}
+int RunProbe(){
+    if(!gH&&!Attach()){Log(L_ERR,"attach fehlgeschlagen");return 1;}
+    FILE*f=nullptr;if(fopen_s(&f,"bf_probe.txt","w"))return 2;
+    gProbeSus=0;char b[80];
+    fprintf(f,"== Prueflauf ==\nbase=%p size=0x%zX build=%08lX ray=%s\n\n",
+        (void*)gBase,gSize,gBuild,gRayOk?"an":"aus");
+    uptr cgc=RD<uptr>(gCGC);
+    sprintf_s(b,"%p",(void*)cgc);PLine(f,"CGC",gCGC,b,Valid(cgc));
+    if(Valid(cgc)){
+        uptr pm=RD<uptr>(cgc+O.PM_Players);
+        sprintf_s(b,"%p",(void*)pm);PLine(f,"PlayerMgr",cgc+O.PM_Players,b,Valid(pm));
+        uptr gr=RD<uptr>(cgc+O.GR);
+        sprintf_s(b,"%p",(void*)gr);PLine(f,"GameRender",cgc+O.GR,b,Valid(gr));
+        if(Valid(gr)){
+            M4 vp=RD<M4>(gr+O.GR_VP);
+            sprintf_s(b,"%.3f %.3f %.3f",vp.m[1][1],vp.m[2][2],vp.m[3][3]);
+            PLine(f,"ViewProj",gr+O.GR_VP,b,vp.m[1][1]>0.1f&&fabsf(vp.m[2][2]+1.f)<0.25f);
+        }
+        if(Valid(pm)){
+            uptr lp=RD<uptr>(pm+O.PM_Local);
+            sprintf_s(b,"%p",(void*)lp);PLine(f,"LocalPlayer",pm+O.PM_Local,b,Valid(lp));
+            if(Valid(lp)){
+                uptr ctl=RD<uptr>(lp+O.CP_Ctl);
+                sprintf_s(b,"%p",(void*)ctl);PLine(f,"Controllable",lp+O.CP_Ctl,b,true);
+                int kl=RD<int>(lp+O.CP_Kills);
+                sprintf_s(b,"%d",kl);PLine(f,"Kills",lp+O.CP_Kills,b,kl>=0&&kl<2000);
+                int spb=RD<BYTE>(lp+O.CP_Spawn);
+                sprintf_s(b,"%d",spb);PLine(f,"Spawn",lp+O.CP_Spawn,b,spb<=1);
+                uptr sp=RD<uptr>(lp+O.CP_SP);
+                sprintf_s(b,"%p",(void*)sp);PLine(f,"SoldierPtr",lp+O.CP_SP,b,Valid(sp));
+                if(Valid(sp)){
+                    int tm=RD<int>(sp+O.SP_Team);
+                    sprintf_s(b,"%d",tm);PLine(f,"Team",sp+O.SP_Team,b,tm>=0&&tm<=4);
+                    uptr s=RD<uptr>(sp+O.SP_Soldier);
+                    sprintf_s(b,"%p",(void*)s);PLine(f,"Soldier",sp+O.SP_Soldier,b,Valid(s));
+                    if(Valid(s)){
+                        V3 tf=RD<V3>(s+O.SE_Tf+0x30);float tl=Len(tf);
+                        sprintf_s(b,"%.1f %.1f %.1f",tf.x,tf.y,tf.z);
+                        PLine(f,"Position",s+O.SE_Tf+0x30,b,tl>100.f&&tl<20000.f);
+                        V3 vl=RD<V3>(s+O.SE_Vel);
+                        sprintf_s(b,"%.2f %.2f %.2f",vl.x,vl.y,vl.z);
+                        PLine(f,"Velocity",s+O.SE_Vel,b,Len(vl)<60.f);
+                        float yw=RD<float>(s+O.SE_Ang),pt=RD<float>(s+O.SE_Ang+4);
+                        sprintf_s(b,"%.3f %.3f",yw,pt);
+                        PLine(f,"Angles",s+O.SE_Ang,b,fabsf(yw)<3.2f&&fabsf(pt)<1.6f);
+                        uptr hc=RD<uptr>(s+O.SE_HP);
+                        sprintf_s(b,"%p",(void*)hc);PLine(f,"HealthComp",s+O.SE_HP,b,Valid(hc));
+                        if(Valid(hc)){
+                            float hp=RD<float>(hc+O.HC_HP),mx=RD<float>(hc+O.HC_Max);
+                            sprintf_s(b,"%.1f / %.1f",hp,mx);
+                            PLine(f,"HP",hc+O.HC_HP,b,hp>=0.f&&hp<=100.f&&mx>0.f&&mx<=200.f);
+                        }
+                        for(int i=0;i<9;++i){
+                            char nm[16];sprintf_s(nm,"Bone%d",i);
+                            float d=Dst(tf,Bone(s,i));
+                            sprintf_s(b,"%.2f m",d);
+                            PLine(f,nm,s+O.SE_Bones+i*64,b,(i==8)?(d>1.35f&&d<2.05f):(d<2.05f));
+                        }
+                        uptr sw=RD<uptr>(s+O.SE_Wep);
+                        sprintf_s(b,"%p",(void*)sw);PLine(f,"ActiveWeapon",s+O.SE_Wep,b,Valid(sw));
+                        if(Valid(sw)){
+                            V3 mz=RD<V3>(sw+O.SW_Muzzle);
+                            sprintf_s(b,"%.2f %.2f %.2f",mz.x,mz.y,mz.z);
+                            PLine(f,"Muzzle",sw+O.SW_Muzzle,b,Len(mz)>100.f&&Dst(mz,tf)<3.f);
+                            uptr wp=RD<uptr>(sw+O.SW_Wep);
+                            sprintf_s(b,"%p",(void*)wp);PLine(f,"Weapon",sw+O.SW_Wep,b,Valid(wp));
+                            if(Valid(wp)){
+                                float dmn=RD<float>(wp+O.WE_DmgMin),dmx=RD<float>(wp+O.WE_DmgMax);
+                                sprintf_s(b,"%.1f / %.1f",dmn,dmx);
+                                PLine(f,"Damage",wp+O.WE_DmgMin,b,dmn>0.5f&&dmn<300.f&&dmx>0.5f&&dmx<300.f);
+                                float zm=RD<float>(wp+O.WE_Zoom);
+                                sprintf_s(b,"%.3f",zm);PLine(f,"Zoom",wp+O.WE_Zoom,b,zm>=0.f&&zm<=1.f);
+                                uptr pd=RD<uptr>(wp+O.WE_Proj);
+                                sprintf_s(b,"%p",(void*)pd);PLine(f,"ProjData",wp+O.WE_Proj,b,Valid(pd));
+                                if(Valid(pd)){
+                                    float spd=RD<float>(pd+O.PD_Spd),grv=RD<float>(pd+O.PD_Grv);
+                                    sprintf_s(b,"%.1f m/s g %.2f",spd,grv);
+                                    PLine(f,"Ballistik",pd+O.PD_Spd,b,spd>30.f&&spd<3000.f&&grv>5.f&&grv<20.f);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    fprintf(f,"\nERGEBNIS: %d verdaechtig\n",gProbeSus);
+    fclose(f);
+    snprintf(gToast,sizeof gToast,"Prueflauf: %d verdaechtig",gProbeSus);gToastAt=GetTickCount();
+    return 0;
+}
+
 // ---------------- Selbsttest ----------------
 int RunSelfTest(FILE*o){
     int ok=0,bad=0;
@@ -762,6 +860,7 @@ void BuildRows(){
     gRows.push_back({"Druckstufe",&cfg.edc,5});
     gRows.push_back({"Profil",&cfg.prof,6});
     gRows.push_back({"Build markieren",&cfg.ctx,7});
+    gRows.push_back({"Prueflauf",&cfg.ctx,11});
     gRows.push_back({"Aim-Taste",&cfg.aimKey,8});
     gRows.push_back({"Panic-Taste",&cfg.panicKey,9});
     gRows.push_back({"Menue-Taste",&cfg.menuKey,10});
@@ -816,6 +915,7 @@ void ActIdx(int i){
     if(r.kind==8){CycleKey(&cfg.aimKey,kAimKeys,6,1);return;}
     if(r.kind==9){CycleKey(&cfg.panicKey,kPanicKeys,5,1);return;}
     if(r.kind==10){CycleKey(&cfg.menuKey,kMenuKeys,5,1);return;}
+    if(r.kind==11){RunProbe();return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -842,6 +942,7 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             else if(r.kind==8)CycleKey(&cfg.aimKey,kAimKeys,6,d>0?1:-1);
             else if(r.kind==9)CycleKey(&cfg.panicKey,kPanicKeys,5,d>0?1:-1);
             else if(r.kind==10)CycleKey(&cfg.menuKey,kMenuKeys,5,d>0?1:-1);
+            else if(r.kind==11)RunProbe();
             else if(r.kind==1){float*f=(float*)r.p;*f=std::clamp(*f+d*r.st,r.lo,r.hi);}
             else if(r.kind==0){bool*b=(bool*)r.p;*b=!*b;}
         }
@@ -909,6 +1010,7 @@ int main(int argc,char**argv){
     for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--selftest"))return RunSelfTest(stdout);
         if(!strcmp(argv[i],"--collect"))return RunCollect();
+        if(!strcmp(argv[i],"--probe"))return RunProbe();
         if(!strcmp(argv[i],"--check")){bool a=Attach();printf(a?"check ok  ray=%s  build=%08lX\n":"check FEHLER\n",gRayOk?"an":"aus",gBuild);return a?0:1;}
     }
     LoadCfg();
