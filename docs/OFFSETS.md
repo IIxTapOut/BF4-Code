@@ -1,6 +1,6 @@
 # Offsets
 
-Alle Werte sind Kandidaten. Keiner ist bestätigt. Stand: Bündel F.
+Alle Werte sind Kandidaten. Keiner ist bestätigt. Stand: Commit 4d280dd.
 Legende: ENTWURF / GEBAUT / GETESTET / TOT
 
 Ein Offset wird erst `GETESTET`, wenn der Prüflauf ihn mit `ok` meldet
@@ -33,6 +33,7 @@ nicht, er zeigt nur, wo man zuerst hinschaut.
 | Controllable | LP+0x580 | – | ohne Prüfung, darf 0 sein | ENTWURF |
 | Kills | LP+0x1A0 | – | 0–1999 | ENTWURF |
 | Spawn | LP+0x1B4 | – | 0 oder 1 | ENTWURF |
+| VisFlag | LP+0x1B0 | – | 0 oder 1, wechselt bei Deckungswechsel | ENTWURF |
 | Name | LP+0x1D0 | – | Zeiger gültig, danach druckbarer Text | ENTWURF |
 | SoldierPtr | LP+0x58 | – | Zeiger gültig | ENTWURF |
 | Team | SP+0x13CC | – | 0–4 | ENTWURF |
@@ -68,7 +69,12 @@ nicht, er zeigt nur, wo man zuerst hinschaut.
   besetztem Fahrzeug.
 - `Controllable` wird absichtlich ohne Prüfung gemeldet: der Zeiger ist
   bei Infanterie null und das ist korrekt.
-- `Name`, `Material`, `Munition` und `Fahrzeugtyp` sind in Bündel B, D und E
-  dazugekommen und noch nie gegen einen Dump gehalten. Sie tragen
-  Namen-ESP, Chams, Munitionssperre und Fahrzeug-ESP — fällt einer, fällt
-  die Funktion sichtbar aus, nicht leise.
+- `VisFlag` ist der wichtigste neue Kandidat: liefert er 1, gilt das Ziel
+  als sichtbar und der Ray läuft gar nicht. Steht der Offset falsch,
+  wird entweder alles durchgelassen oder alles weggefiltert. Der Wert
+  gehört im Dump gegen einen echten Deckungswechsel gehalten, nicht nur
+  einmal abgelesen.
+- `Name`, `Material`, `Munition`, `Fahrzeugtyp` und `VisFlag` sind in den
+  Bündeln B bis F dazugekommen und noch nie gegen einen Dump gehalten.
+  Sie tragen Namen-ESP, Chams, Munitionssperre, Fahrzeug-ESP und die
+  Sichtprüfung — fällt einer, fällt die Funktion sichtbar aus, nicht leise.
