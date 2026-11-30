@@ -20,6 +20,7 @@
 #pragma comment(lib,"gdi32.lib")
 #pragma comment(lib,"psapi.lib")
 #pragma comment(lib,"winhttp.lib")
+#pragma comment(lib,"advapi32.lib")
 
 #ifndef WDA_EXCLUDEFROMCAPTURE
 #define WDA_EXCLUDEFROMCAPTURE 0x00000011
@@ -79,18 +80,20 @@ struct Cfg{
     bool radarHeight=false,radarRings=false,radarAir=false;
     bool trig=false,ammoGuard=true,recComp=false,fitts=false,fatigue=false,visTol=false;
     bool cham=false,vehEsp=false,vehRocket=false,vehBoat=false,vehAir=false;
+    bool specSuspend=false,fly=false,kpm=false,report=true,losStrict=true;
     int aimMode=2,writeMode=1,ctx=0,fireMode=0,boxStyle=0,boneSel=0,frameHz=0;
     float fov=110.f,smooth=8.f,maxDist=400.f,jitter=1.5f,blendIdle=0.9f,blendMove=0.5f;
     float rayTol=1.2f,radarRange=80.f,radarZoom=1.f,dmg=1.5f,recFix=0.25f,sprFix=0.55f;
     float vehFov=25.f,vehRate=90.f,vehSpd=350.f,vehAirRate=220.f,rakSpd=180.f;
-    float overshoot=0.35f,recAmt=1.f,fatigueMin=45.f;
+    float overshoot=0.35f,recAmt=1.f,fatigueMin=45.f,flySpd=1200.f;
     float clsRec[3]={0.25f,0.25f,0.25f},clsSpr[3]={0.55f,0.55f,0.55f};
-    int react=120,headPct=40,kills=0,hs=0,trigDelay=60,trigPx=8;
+    int react=120,headPct=40,kills=0,hs=0,trigDelay=60,trigPx=8,shots=0;
     int aimKey=VK_XBUTTON1,panicKey=VK_CAPITAL,menuKey=VK_INSERT,edc=0,prof=0,logLvl=1;
+    int tpKey=VK_F6,flyKey=VK_F5;
     int ovX=0,ovY=0,ovFont=13,cls=1;
 };
 Cfg cfg;
-DWORD gSession=0;
+DWORD gSession=0,gStarted=0;
 bool Warmup(){return cfg.warmup&&gSession&&GetTickCount()-gSession<600000;}
 float Fatigue(){
     if(!cfg.fatigue||!gSession)return 0.f;
@@ -120,6 +123,7 @@ void Clamp(){
     cfg.fatigueMin=std::clamp(cfg.fatigueMin,5.f,240.f);
     cfg.trigDelay=std::clamp(cfg.trigDelay,0,400);
     cfg.trigPx=std::clamp(cfg.trigPx,1,60);
+    cfg.flySpd=std::clamp(cfg.flySpd,50.f,5000.f);
     for(int i=0;i<3;++i){cfg.clsRec[i]=std::clamp(cfg.clsRec[i],0.05f,0.60f);cfg.clsSpr[i]=std::clamp(cfg.clsSpr[i],0.20f,0.90f);}
     if(!cfg.aimKey)cfg.aimKey=VK_XBUTTON1;
     if(!cfg.panicKey)cfg.panicKey=VK_CAPITAL;
@@ -185,7 +189,7 @@ void ApplyPreset(){
 }
 void SaveCfgTo(const char*path){
     FILE*f=nullptr;if(fopen_s(&f,path,"w"))return;
-    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\n",
+    fprintf(f,"esp=%d\nradar=%d\nself=%d\nteam=%d\nvis=%d\nspawn=%d\nworld=%d\nspot=%d\nhit=%d\nspec=%d\nwarm=%d\nsp=%d\naim=%d\nmode=%d\nwm=%d\nctx=%d\nfm=%d\nfov=%.1f\nsm=%.1f\ndist=%.1f\njit=%.1f\nreact=%d\nhead=%d\nauto=%d\nrec=%.2f\nspr=%.2f\nron=%d\nson=%d\ndmg=%.2f\nmuz=%d\nedc=%d\nveh=%d\nvfov=%.1f\nvrate=%.1f\nvspd=%.1f\nvinf=%d\ndmgon=%d\nqs=%d\nprof=%d\nak=%d\npk=%d\nmk=%d\nlog=%d\novx=%d\novy=%d\novf=%d\ncls=%d\nrecr=%d\nnm=%d\nsk=%d\nic=%d\nhpn=%d\nscl=%d\ntm=%d\nar=%d\nrh=%d\nrr=%d\nra=%d\nbs=%d\nrz=%.2f\nrdr=%.1f\ntr=%d\ntrd=%d\ntrp=%d\nag=%d\nrc=%d\nrcamt=%.2f\nft=%d\nfao=%.2f\nfat=%d\nfatm=%.1f\nvt=%d\nbsel=%d\nfhz=%d\ncr1=%.2f\ncr2=%.2f\ncr3=%.2f\ncs1=%.2f\ncs2=%.2f\ncs3=%.2f\nch=%d\nvesp=%d\nvrk=%d\nvb=%d\nvair=%d\nvairr=%.1f\nrspd=%.1f\nsus=%d\nfly=%d\nflk=%d\nfls=%.0f\ntpk=%d\nkpm=%d\nrep=%d\nlst=%d\n",
         cfg.esp,cfg.radar,cfg.self,cfg.team,cfg.vis,cfg.spawnF,cfg.worldEsp,cfg.spot,cfg.hitSnd,
         cfg.specAuto,cfg.warmup,cfg.streamproof,cfg.aim,cfg.aimMode,cfg.writeMode,cfg.ctx,cfg.fireMode,
         cfg.fov,cfg.smooth,cfg.maxDist,cfg.jitter,cfg.react,cfg.headPct,cfg.writeAuto,
@@ -197,7 +201,8 @@ void SaveCfgTo(const char*path){
         cfg.trig,cfg.trigDelay,cfg.trigPx,cfg.ammoGuard,cfg.recComp,cfg.recAmt,cfg.fitts,
         cfg.overshoot,cfg.fatigue,cfg.fatigueMin,cfg.visTol,cfg.boneSel,cfg.frameHz,
         cfg.clsRec[0],cfg.clsRec[1],cfg.clsRec[2],cfg.clsSpr[0],cfg.clsSpr[1],cfg.clsSpr[2],
-        cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd);
+        cfg.cham,cfg.vehEsp,cfg.vehRocket,cfg.vehBoat,cfg.vehAir,cfg.vehAirRate,cfg.rakSpd,
+        cfg.specSuspend,cfg.fly,cfg.flyKey,cfg.flySpd,cfg.tpKey,cfg.kpm,cfg.report,cfg.losStrict);
     fclose(f);
 }
 void SaveCfg(){SaveCfgTo(ProfFile(cfg.prof));}
@@ -252,6 +257,10 @@ void LoadCfgFrom(const char*path){
         else if(!strcmp(k,"vrk"))cfg.vehRocket=v;else if(!strcmp(k,"vb"))cfg.vehBoat=v;
         else if(!strcmp(k,"vair"))cfg.vehAir=v;else if(!strcmp(k,"vairr"))cfg.vehAirRate=v;
         else if(!strcmp(k,"rspd"))cfg.rakSpd=v;
+        else if(!strcmp(k,"sus"))cfg.specSuspend=v;else if(!strcmp(k,"fly"))cfg.fly=v;
+        else if(!strcmp(k,"flk"))cfg.flyKey=(int)v;else if(!strcmp(k,"fls"))cfg.flySpd=v;
+        else if(!strcmp(k,"tpk"))cfg.tpKey=(int)v;else if(!strcmp(k,"kpm"))cfg.kpm=v;
+        else if(!strcmp(k,"rep"))cfg.report=v;else if(!strcmp(k,"lst"))cfg.losStrict=v;
     }
     fclose(f);Clamp();
 }
@@ -307,7 +316,11 @@ int gSw=1920,gSh=1080,gSpec=0;DWORD gSpecSeen=0;
 RECT gMon{0,0,1920,1080};
 uptr gLS=0;
 int gVisOk=0,gVisAll=0;
-bool gAmmoOk=true;
+bool gAmmoOk=true,gSuspend=false;
+V3 gAimPos{};
+char gSpecName[3][32]={};
+int gSpecNames=0;
+int gRayFail=0;
 
 template<class T>T RD(uptr a){T v{};ReadProcessMemory(gH,(LPCVOID)a,&v,sizeof(T),nullptr);return v;}
 template<class T>void WR(uptr a,T v){WriteProcessMemory(gH,(LPVOID)a,&v,sizeof(T),nullptr);}
@@ -321,6 +334,17 @@ std::map<uptr,uint32_t>gCham;
 void ChamRestore(){
     for(auto&kv:gCham)WR<uint32_t>(kv.first+O.MAT_Base,kv.second);
     gCham.clear();
+}
+
+void ReportSession(){
+    if(!cfg.report||!gStarted)return;
+    float min=(GetTickCount()-gStarted)/60000.f;
+    FILE*f=nullptr;if(fopen_s(&f,"bf_session.txt","a"))return;
+    SYSTEMTIME t;GetLocalTime(&t);
+    fprintf(f,"%04d-%02d-%02d %02d:%02d  %.1f min  %d kills  %d kopf  %.1f%% hs  %.1f kpm  %d schuss\n",
+        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,min,cfg.kills,cfg.hs,HsR(),
+        min>0.1f?cfg.kills/min:0.f,cfg.shots);
+    fclose(f);
 }
 
 LONG WINAPI CrashFilter(EXCEPTION_POINTERS*ep){
@@ -402,6 +426,45 @@ bool Attach(){
     return true;
 }
 
+// ---------------- HWID ----------------
+void NewGuid(char*out,size_t n){
+    unsigned r[4];
+    for(int i=0;i<4;++i)r[i]=(unsigned)(rand()*0x10000u+rand())^(GetTickCount()*7u);
+    sprintf_s(out,n,"%08X-%04X-%04X-%04X-%08X%04X",
+        r[0],(unsigned short)(r[1]&0xFFFF),(unsigned short)(r[2]&0xFFFF),
+        (unsigned short)(r[3]&0xFFFF),r[0]^r[2],(unsigned short)(r[1]&0xFFFF));
+}
+bool ReadGuid(char*out,DWORD n){
+    HKEY k;
+    if(RegOpenKeyExA(HKEY_LOCAL_MACHINE,"SOFTWARE\\Microsoft\\Cryptography",0,KEY_READ|KEY_WOW64_64KEY,&k))return false;
+    DWORD sz=n,ty=0;
+    LONG r=RegQueryValueExA(k,"MachineGuid",nullptr,&ty,(LPBYTE)out,&sz);
+    RegCloseKey(k);return r==ERROR_SUCCESS;
+}
+bool WriteGuid(const char*g){
+    HKEY k;
+    if(RegOpenKeyExA(HKEY_LOCAL_MACHINE,"SOFTWARE\\Microsoft\\Cryptography",0,KEY_SET_VALUE|KEY_WOW64_64KEY,&k))return false;
+    LONG r=RegSetValueExA(k,"MachineGuid",0,REG_SZ,(const BYTE*)g,(DWORD)strlen(g)+1);
+    RegCloseKey(k);return r==ERROR_SUCCESS;
+}
+int RunHwid(int mode){
+    char guid[64]="";char vol[64]="";
+    DWORD vsn=0;GetVolumeInformationA("C:\\",vol,64,&vsn,nullptr,nullptr,nullptr);
+    if(!ReadGuid(guid,sizeof guid))strcpy_s(guid,"?");
+    char host[64]="";DWORD hn=64;GetComputerNameA(host,&hn);
+    printf("Computer   %s\nVolume C:  %08lX\nMachineGuid %s\n\n",host,vsn,guid);
+    if(mode==0)return 0;
+    FILE*f=nullptr;
+    if(fopen_s(&f,"bf_hwid.txt","a"))return 2;
+    fprintf(f,"%08lX %s\n",vsn,guid);
+    fclose(f);
+    if(mode==1){printf("gesichert in bf_hwid.txt\n");return 0;}
+    char ng[64];NewGuid(ng,sizeof ng);
+    if(!WriteGuid(ng)){printf("Schreiben fehlgeschlagen, Adminrechte?\n");return 3;}
+    printf("neu %s\nWindows neu anmelden.\n",ng);
+    return 0;
+}
+
 // ---------------- Game ----------------
 struct Ctx{uptr cgc,pm,lp,ls;M4 vp;int team;V3 eye;};
 inline float FovY(const M4&vp){return 2.f*atanf(1.f/maxf(vp.m[1][1],0.0001f));}
@@ -457,8 +520,6 @@ bool ReadName(uptr cp,char*out,int n){
     }
     out[w]=0;return w>0;
 }
-
-// ---------------- Chams ----------------
 void ChamApply(uptr s,int cls){
     if(!cfg.cham)return;
     uptr m=RD<uptr>(s+O.SE_Mat);if(!VObj(m))return;
@@ -472,6 +533,21 @@ void ChamApply(uptr s,int cls){
     COLORREF c=ClassColor(cls);
     uint32_t v=((uint32_t)255<<24)|((uint32_t)GetRValue(c)<<16)|((uint32_t)GetGValue(c)<<8)|(uint32_t)GetBValue(c);
     if(RD<uint32_t>(a)!=v)WR<uint32_t>(a,v);
+}
+bool TeleportTo(V3 p){
+    if(!gLS||!Valid(gLS))return false;
+    if(Len(p)<100.f||Len(p)>20000.f)return false;
+    WR<V3>(gLS+O.SE_Tf+0x30,p);
+    WR<V3>(gLS+O.SE_Vel,V3{0,0,0});
+    return true;
+}
+void FlyStep(const Ctx&c,DWORD dt){
+    if(!cfg.fly||InVehicle(c))return;
+    if(!(GetAsyncKeyState(cfg.flyKey)&0x8000))return;
+    V3 d=Dir(c.vp);V3 p=Feet(c.ls);
+    float s=cfg.flySpd*dt/1000.f;
+    V3 q{p.x+d.x*s,p.y+d.y*s,p.z+d.z*s};
+    if(Len(q)>100.f&&Len(q)<20000.f)WR<V3>(c.ls+O.SE_Tf+0x30,q);
 }
 
 // ---------------- Ballistik ----------------
@@ -608,11 +684,20 @@ bool RayVis(V3 from,V3 to,float tol){
     WR<BYTE>(gRayBuf+0x600,0);WR<BYTE>(gRayBuf+0x604,0);
     for(int i=0;i<0x100;i+=8)WR<uint64_t>(gRayBuf+0x300+i,0);
     HANDLE th=CreateRemoteThread(gH,nullptr,0,(LPTHREAD_START_ROUTINE)gRayBuf,nullptr,0,nullptr);
-    if(!th){gRayOk=false;return true;}
+    if(!th){
+        if(++gRayFail>=3&&gRayOk){gRayOk=false;Log(L_WARN,"Raycast-Thread scheitert, Sichtpruefung aus");}
+        return true;
+    }
     DWORD t0=GetTickCount();
     while(RD<BYTE>(gRayBuf+0x600)==0&&GetTickCount()-t0<40)Sleep(0);
     CloseHandle(th);
+    if(RD<BYTE>(gRayBuf+0x600)==0){
+        if(++gRayFail>=5&&gRayOk){gRayOk=false;Log(L_WARN,"Raycast antwortet nicht, Sichtpruefung aus");}
+        return true;
+    }
+    gRayFail=0;
     V3 a=RD<V3>(gRayBuf+0x300),b=RD<V3>(gRayBuf+0x310);
+    if(Len(a)<1.f&&Len(b)<1.f)return true;
     return minf(Dst(a,to),Dst(b,to))<tol;
 }
 
@@ -644,6 +729,7 @@ int PickBone(){
     if(cfg.boneSel==2)return 7;
     if(cfg.boneSel==3)return 2;
     int hp=(cfg.warmup&&Warmup())?std::min(cfg.headPct,34):cfg.headPct;
+    if(gSuspend)hp=std::min(hp,26);
     int r=rand()%100;
     if(r<(int)(hp*gVarFov))return 8;
     if(r<(int)(hp*gVarFov+45))return 7;
@@ -674,9 +760,14 @@ int Build(const Ctx&c,int sw,int sh){
         float a=sqrtf((float)(sp2.x-ctr.x)*(sp2.x-ctr.x)+(float)(sp2.y-ctr.y)*(sp2.y-ctr.y))/Zoom(c.vp);
         if(a>fov)continue;
         bool vis=true;
-        if(cfg.vis){++gVisAll;vis=RayVis(c.eye,Bone(s,7),cfg.rayTol);
-            if(!vis)vis=RayVis(c.eye,Bone(s,8),cfg.rayTol);
-            if(!vis)continue;if(vis)++gVisOk;}
+        if(cfg.vis){
+            ++gVisAll;
+            float tol=cfg.rayTol*(cfg.losStrict?1.f:1.6f);
+            vis=RayVis(c.eye,Bone(s,7),tol);
+            if(!vis)vis=RayVis(c.eye,Bone(s,8),tol);
+            if(!vis)continue;
+            ++gVisOk;
+        }
         gC[n++]={cp,s,p,a,d,0.f,vis};
     }
     for(int i=0;i<n;++i)gC[i].score=Score(gC[i]);
@@ -695,7 +786,7 @@ Cand*Pick(int n){
 // ---------------- Feuer ----------------
 struct Fire{bool held=false;int shots=0;DWORD rel=0;};Fire gFire;
 bool PlayerFiring(){return (GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;}
-void PressF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONDOWN;SendInput(1,&i,sizeof i);gFire.held=true;gFire.shots=0;}
+void PressF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONDOWN;SendInput(1,&i,sizeof i);gFire.held=true;gFire.shots=0;++cfg.shots;}
 void ReleaseF(){INPUT i{};i.type=INPUT_MOUSE;i.mi.dwFlags=MOUSEBUTTONUP;SendInput(1,&i,sizeof i);gFire.held=false;gFire.rel=GetTickCount();}
 int Burst(int cls){switch(cls){case 1:return 8;case 2:return 5;case 3:return 1;default:return 4;}}
 
@@ -807,15 +898,24 @@ void PollKills(uptr lp){
     prev=k;
 }
 float HsR(){return cfg.kills?100.f*cfg.hs/cfg.kills:0.f;}
+float Kpm(){return (gStarted&&GetTickCount()>gStarted)?cfg.kills/((GetTickCount()-gStarted)/60000.f+0.01f):0.f;}
 
 void PollSpec(const Ctx&c){
     int n=0;
     for(int i=0;i<64;++i){
         uptr cp=RD<uptr>(c.pm+O.PM_Players+i*8);if(!VObj(cp))continue;
         uptr sp=RD<uptr>(cp+O.CP_SP);if(!VObj(sp))continue;
-        if(!VObj(RD<uptr>(sp+O.SP_Soldier))&&RD<int>(sp+O.SP_Team)==0)++n;
+        if(!VObj(RD<uptr>(sp+O.SP_Soldier))&&RD<int>(sp+O.SP_Team)==0){
+            if(n<3){
+                char nm[24];
+                if(ReadName(cp,nm,24))strcpy_s(gSpecName[n],nm);
+                else strcpy_s(gSpecName[n],"Spectator");
+            }
+            ++n;
+        }
     }
-    if(n>gSpec)gSpecSeen=GetTickCount();gSpec=n;
+    if(n>gSpec)gSpecSeen=GetTickCount();
+    gSpec=n;gSpecNames=n>3?3:n;
 }
 
 // ---------------- Zeichnen ----------------
@@ -1024,16 +1124,24 @@ void DrawOverlay(HDC dc){
         SetTextColor(dc,gPanic?RGB(255,200,60):RGB(120,220,140));
         TextOutA(dc,20+ox,20+oy,b,(int)strlen(b));
         if(gPanic)TextOutA(dc,20+ox,40+oy,"PANIC",5);
-        else if(gSpec>0){char s[32];sprintf_s(s,"SPEC %d",gSpec);SetTextColor(dc,RGB(255,190,60));TextOutA(dc,20+ox,40+oy,s,(int)strlen(s));}
-        int yy=60;
+        else if(gSpec>0){
+            char s[96];sprintf_s(s,"SPEC %d",gSpec);
+            SetTextColor(dc,RGB(255,190,60));TextOutA(dc,20+ox,40+oy,s,(int)strlen(s));
+            for(int i=0;i<gSpecNames;++i)TextOutA(dc,20+ox,58+oy+i*16,gSpecName[i],(int)strlen(gSpecName[i]));
+        }
+        int yy=gSpec>0?58+gSpecNames*16:60;
+        if(gSuspend){SetTextColor(dc,RGB(255,170,80));TextOutA(dc,20+ox,yy+oy,"SUSPEND",7);yy+=20;}
         if(cfg.trig){SetTextColor(dc,RGB(255,210,90));TextOutA(dc,20+ox,yy+oy,"TRIG",4);yy+=20;}
         if(!gAmmoOk){SetTextColor(dc,RGB(255,140,60));TextOutA(dc,20+ox,yy+oy,"NACHLADEN",9);yy+=20;}
-        if(cfg.visTol){char s[32];sprintf_s(s,"VIS %d/%d  TOL %.1f",gVisOk,gVisAll,cfg.rayTol);
+        if(cfg.kpm){char s[48];sprintf_s(s,"KPM %.1f",Kpm());
+            SetTextColor(dc,RGB(160,220,255));TextOutA(dc,20+ox,yy+oy,s,(int)strlen(s));yy+=20;}
+        if(cfg.visTol){char s[48];sprintf_s(s,"VIS %d/%d  TOL %.1f",gVisOk,gVisAll,cfg.rayTol);
             SetTextColor(dc,RGB(150,200,255));TextOutA(dc,20+ox,yy+oy,s,(int)strlen(s));yy+=20;}
         if(fat>0.02f){char s[32];sprintf_s(s,"MUEDE %.0f%%",fat*100.f);
             SetTextColor(dc,RGB(200,170,255));TextOutA(dc,20+ox,yy+oy,s,(int)strlen(s));yy+=20;}
         if(Warmup()){SetTextColor(dc,RGB(160,160,220));TextOutA(dc,20+ox,yy+oy,"WARMUP",6);yy+=20;}
         if(InVehicle(c)){SetTextColor(dc,RGB(120,200,255));TextOutA(dc,20+ox,yy+oy,"VEH",3);yy+=20;}
+        if(cfg.fly){SetTextColor(dc,RGB(180,255,180));TextOutA(dc,20+ox,yy+oy,"FLY",3);yy+=20;}
         if(gBuildChanged){SetTextColor(dc,RGB(255,120,120));TextOutA(dc,20+ox,yy+oy,"BUILD GEAENDERT",15);yy+=20;}
         if(cfg.cham){SetTextColor(dc,RGB(120,255,200));TextOutA(dc,20+ox,yy+oy,"CHAMS",5);yy+=20;}
         if(cfg.rec){SetTextColor(dc,RGB(255,150,220));TextOutA(dc,20+ox,yy+oy,"REC",3);}
@@ -1259,6 +1367,10 @@ int RunSelfTest(FILE*o){
     T(SprFactor(2)>0.f&&SprFactor(2)<1.f,"sprfaktor");
     T(IsAir(150)&&!IsAir(20)&&IsBoat(450)&&!IsBoat(20),"fahrzeugtyp");
     T(IsAir(99)==false&&IsBoat(600)==false,"typgrenzen");
+    T(Kpm()>=0.f,"kpm");
+    T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
+    char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
+    T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
     if(o)fprintf(o,"Selbsttest %d ok %d fehler\n",ok,bad);
     return bad?1:0;
 }
@@ -1313,6 +1425,8 @@ void BuildRows(){
     Add("Radar-Hoehe",&cfg.radarHeight,0,0);
     Add("Radar-Ringe",&cfg.radarRings,0,0);
     Add("Radar-Luft",&cfg.radarAir,0,0);
+    Add("Streamproof",&cfg.streamproof,0,0);
+    Add("Logstufe",&cfg.logLvl,12,0);
 
     Add("Aimbot",&cfg.aim,0,1);
     Add("Aim-Modus",&cfg.aimMode,0,1);
@@ -1377,11 +1491,6 @@ void BuildRows(){
     Add("Klasse",&cfg.cls,15,4);
     Add("Preset speichern",&cfg.ctx,16,4);
     Add("Preset laden",&cfg.ctx,17,4);
-    Add("Streamproof",&cfg.streamproof,0,4);
-    Add("Logstufe",&cfg.logLvl,12,4);
-    Add("Overlay X",&cfg.ovX,1,4,-600,600,10);
-    Add("Overlay Y",&cfg.ovY,1,4,-600,600,10);
-    Add("Schrift",&cfg.ovFont,1,4,8,28,1);
     Add("Build markieren",&cfg.ctx,7,4);
     Add("Prueflauf",&cfg.ctx,11,4);
     Add("Dump jetzt",&cfg.ctx,3,4);
@@ -1389,6 +1498,15 @@ void BuildRows(){
     Add("Export",&cfg.ctx,18,4);
     Add("Import",&cfg.ctx,19,4);
     Add("Wiedergabe",&cfg.ctx,20,4);
+    Add("Teleport",&cfg.ctx,23,4);
+    Add("Teleport-Taste",&cfg.tpKey,24,4);
+    Add("Fly","",&cfg.fly,0,4);
+    Add("Fly-Taste",&cfg.flyKey,24,4);
+    Add("Fly-Geschw",&cfg.flySpd,1,4,50,5000,100);
+    Add("Auto-Suspend",&cfg.specSuspend,0,4);
+    Add("KPM zeigen",&cfg.kpm,0,4);
+    Add("Sitzungsbericht",&cfg.report,0,4);
+    Add("LOS streng",&cfg.losStrict,0,4);
     Add("Speichern",&cfg.prof,2,4);
     Rebuild();
 }
@@ -1426,7 +1544,7 @@ void DrawMenu(HDC dc){
             HBRUSH b=CreateSolidBrush(RGB(50,70,85));FillRect(dc,&s,b);DeleteObject(b);}
         SetTextColor(dc,RGB(225,225,225));TextOutA(dc,x,y,r.lbl,(int)strlen(r.lbl));
         char v[40]{};
-        if(gCapture&&(r.kind==8||r.kind==9||r.kind==10))sprintf_s(v,"< Taste >");
+        if(gCapture&&(r.kind==8||r.kind==9||r.kind==10||r.kind==24))sprintf_s(v,"< Taste >");
         else if(r.p==&cfg.aimMode)sprintf_s(v,"< %s >",cfg.aimMode==0?"AUS":cfg.aimMode==1?"KOPF":"MIX");
         else if(r.p==&cfg.writeMode)sprintf_s(v,"< %s >",cfg.writeMode?(gAngleOk?"WINKEL":"MAUS(F)"):"MAUS");
         else if(r.p==&cfg.fireMode)sprintf_s(v,"< %s >",cfg.fireMode==0?"MANUELL":cfg.fireMode==1?"TAP":"AUTO");
@@ -1435,6 +1553,7 @@ void DrawMenu(HDC dc){
         else if(r.kind==8)sprintf_s(v,"< %s >",KeyName(cfg.aimKey));
         else if(r.kind==9)sprintf_s(v,"< %s >",KeyName(cfg.panicKey));
         else if(r.kind==10)sprintf_s(v,"< %s >",KeyName(cfg.menuKey));
+        else if(r.kind==24)sprintf_s(v,"< %s >",KeyName(r.p==&cfg.flyKey?cfg.flyKey:cfg.tpKey));
         else if(r.kind==12)sprintf_s(v,"< %s >",LogName(cfg.logLvl));
         else if(r.kind==15)sprintf_s(v,"< %d >",cfg.cls);
         else if(r.kind==21)sprintf_s(v,"< %s >",BoxName(cfg.boxStyle));
@@ -1469,6 +1588,8 @@ void ActIdx(int j){
     if(r.kind==20){RunReplay();return;}
     if(r.kind==21){cfg.boxStyle=(cfg.boxStyle+1)%3;return;}
     if(r.kind==22){cfg.boneSel=(cfg.boneSel+1)%4;return;}
+    if(r.kind==23){if(TeleportTo(gAimPos))Toast("Teleport");else Toast("kein Ziel");return;}
+    if(r.kind==24){gCapture=(r.p==&cfg.flyKey)?5:4;return;}
     if(r.p==&cfg.aimMode){cfg.aimMode=(cfg.aimMode+1)%3;return;}
     if(r.p==&cfg.writeMode){cfg.writeMode^=1;gAngleOk=true;return;}
     if(r.p==&cfg.fireMode){cfg.fireMode=(cfg.fireMode+1)%3;return;}
@@ -1498,14 +1619,16 @@ LRESULT CALLBACK MenuProc(HWND h,UINT m,WPARAM w,LPARAM l){
             InvalidateRect(h,nullptr,FALSE);return 0;
         }
         return 0;
-    case WM_CLOSE:{RestoreAll();ChamRestore();RecClose();Log(L_INFO,"Menue geschlossen, Werte zurueck");PostQuitMessage(0);return 0;}
-    case WM_ENDSESSION:{RestoreAll();ChamRestore();RecClose();return 0;}
+    case WM_CLOSE:{RestoreAll();ChamRestore();RecClose();ReportSession();Log(L_INFO,"Menue geschlossen, Werte zurueck");PostQuitMessage(0);return 0;}
+    case WM_ENDSESSION:{RestoreAll();ChamRestore();RecClose();ReportSession();return 0;}
     case WM_KEYDOWN:
         if(gCapture){
             if(w!=VK_ESCAPE){
                 if(gCapture==1)cfg.aimKey=(int)w;
                 else if(gCapture==2)cfg.panicKey=(int)w;
-                else cfg.menuKey=(int)w;
+                else if(gCapture==3)cfg.menuKey=(int)w;
+                else if(gCapture==4)cfg.tpKey=(int)w;
+                else cfg.flyKey=(int)w;
                 Clamp();
             }
             gCapture=0;InvalidateRect(h,nullptr,FALSE);return 0;
@@ -1557,7 +1680,7 @@ LRESULT CALLBACK OverProc(HWND h,UINT m,WPARAM w,LPARAM l){
 // ---------------- Aim-Thread ----------------
 DWORD WINAPI AimThread(LPVOID){
     POINT last{};
-    DWORD lastMove=0;
+    DWORD lastMove=0,lastFly=0;
     DWORD nextTick=GetTickCount();
     DWORD trigAt=0;bool trigArmed=false;
     while(true){
@@ -1575,6 +1698,8 @@ DWORD WINAPI AimThread(LPVOID){
         ApplyWeapon();
         QuickScope(c);
         gAmmoOk=AmmoReady(c.ls);
+        DWORD now=GetTickCount();
+        if(cfg.fly&&!InVehicle(c)){FlyStep(c,now-lastFly);lastFly=now;}
         if(InVehicle(c)){VehTick(c);continue;}
 
         POINT cur;GetCursorPos(&cur);
@@ -1584,6 +1709,7 @@ DWORD WINAPI AimThread(LPVOID){
         int n=Build(c,gSw,gSh);
         Cand*t=Pick(n);
         if(!t){if(gFire.held)ReleaseF();trigArmed=false;continue;}
+        gAimPos=t->pos;
         if(!gEngage){RollVar();gHum.bone=PickBone();}
         ++gEngage;
         if(gSkip){if(gFire.held)ReleaseF();trigArmed=false;continue;}
@@ -1633,7 +1759,7 @@ DWORD WINAPI AimThread(LPVOID){
         }
 
         bool conv=pixErr<(float)cfg.trigPx;
-        if(cfg.trig&&conv&&gAmmoOk){
+        if(cfg.trig&&conv&&gAmmoOk&&!gSuspend){
             if(!trigArmed){trigArmed=true;trigAt=GetTickCount();}
             else if(GetTickCount()-trigAt>=(DWORD)cfg.trigDelay){
                 if(!PlayerFiring()){PressF();Sleep(15);ReleaseF();}
@@ -1655,6 +1781,11 @@ DWORD WINAPI AimThread(LPVOID){
 int main(int argc,char**argv){
     for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--selftest"))return RunSelfTest(stdout);
+        if(!strcmp(argv[i],"--hwid"))return RunHwid(0);
+        if(!strcmp(argv[i],"--hwid-backup"))return RunHwid(1);
+        if(!strcmp(argv[i],"--hwid-reset"))return RunHwid(2);
+    }
+    for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--collect"))return RunCollect();
         if(!strcmp(argv[i],"--probe"))return RunProbe();
         if(!strcmp(argv[i],"--replay"))return RunReplay();
@@ -1667,8 +1798,9 @@ int main(int argc,char**argv){
     SetUnhandledExceptionFilter(CrashFilter);
     UpdateScreen();
     atexit(RestoreAll);
-    SetConsoleCtrlHandler([](DWORD)->BOOL{RestoreAll();ChamRestore();RecClose();return FALSE;},TRUE);
-    gSession=GetTickCount();
+    atexit(ReportSession);
+    SetConsoleCtrlHandler([](DWORD)->BOOL{RestoreAll();ChamRestore();RecClose();ReportSession();return FALSE;},TRUE);
+    gSession=GetTickCount();gStarted=gSession;
 
     WNDCLASSA wo{};wo.lpfnWndProc=OverProc;wo.hInstance=GetModuleHandleA(nullptr);
     wo.lpszClassName="BFO";wo.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassA(&wo);
@@ -1687,7 +1819,7 @@ int main(int argc,char**argv){
     gReady=true;
     CreateThread(nullptr,0,AimThread,nullptr,0,nullptr);
 
-    bool lastM=false,lastP=false;DWORD lastScr=0;
+    bool lastM=false,lastP=false,lastT=false;DWORD lastScr=0;
     MSG msg;
     for(;;){
         while(PeekMessage(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessage(&msg);}
@@ -1698,10 +1830,14 @@ int main(int argc,char**argv){
         bool pk=GetAsyncKeyState(cfg.panicKey)&0x8000;
         if(pk&&!lastP){gPanic=!gPanic;if(gPanic){RestoreAll();ChamRestore();if(gFire.held)ReleaseF();}}
         lastP=pk;
+        bool tk=GetAsyncKeyState(cfg.tpKey)&0x8000;
+        if(tk&&!lastT){if(TeleportTo(gAimPos))Toast("Teleport");else Toast("kein Ziel");}
+        lastT=tk;
         if(cfg.specAuto){
             if(gSpec>0&&GetTickCount()-gSpecSeen<3000)cfg.vis=true;
             else if(gSpec==0&&GetTickCount()-gSpecSeen>10000)cfg.vis=false;
         }
+        gSuspend=cfg.specSuspend&&gSpec>0&&GetTickCount()-gSpecSeen<5000;
         InvalidateRect(gOver,nullptr,FALSE);
         Sleep(8);
     }
