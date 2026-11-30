@@ -26,12 +26,12 @@ Bereich über dem Kaufcheat zu liegen — außer bei Support und Update-Tempo.
 |---|---|---|---|---|---|
 | Läuft sofort | 0 % | 100 % | −100 | 100 % | keiner |
 | Funktionsumfang | 70 % | 96 % | −26 | 100 % | keiner |
-| Bedienung | 66 % | 92 % | −26 | 95 % | keiner |
-| Unauffälligkeit (entworfen) | 88 % | 60 % | +28 | 90 % | Architektur |
-| PB-Sicherheit | 92 % | 45 % | +47 | 92 % | Architektur |
-| Statistik-Sicherheit | 68 % | 58 % | +10 | 75 % | keiner |
-| Fahrzeug | 68 % | 88 % | −20 | 95 % | keiner |
-| Stabilität | 65 % | 92 % | −27 | 95 % | keiner |
+| Bedienung | 70 % | 92 % | −22 | 95 % | keiner |
+| Unauffälligkeit (entworfen) | 85 % | 60 % | +25 | 90 % | Architektur |
+| PB-Sicherheit | 88 % | 45 % | +43 | 92 % | Architektur |
+| Statistik-Sicherheit | 66 % | 58 % | +8 | 75 % | keiner |
+| Fahrzeug | 66 % | 88 % | −22 | 95 % | keiner |
+| Stabilität | 66 % | 92 % | −26 | 95 % | keiner |
 | Diagnose | 92 % | 40 % | +52 | 95 % | Architektur |
 | Support | 0 % | 95 % | −95 | 40 % | keiner |
 | Preis | 100 % | 0 % | +100 | 100 % | Architektur |
@@ -44,36 +44,41 @@ dauerhaft vorn bleibt.
 
 Der Abstand liegt bei sechs Punkten und fast vollständig in "läuft
 sofort" und Stabilität. Funktionsumfang und Bedienung sind aufgeholt,
-aber unbewiesen — und die Bedienung hat mit der Menüsignatur einen
-Bau-Blocker, der vor dem ersten Lauf niemandem aufgefallen ist.
+aber unbewiesen.
+
+Die Qualitätsrunde hat den Aim-Pfad und die Sichtprüfung messbar
+verbessert: Totzone, Reaktionsverzögerung mit Totzeit, Sichtbyte vor
+dem Ray, Schreibdrosselung unter Spectator. Sie hat aber auch zwei
+neue Abhängigkeiten geschaffen — `VisFlag` und der Governor — die erst
+ein Lauf bestätigen kann.
 
 ## Einzelfeatures
 
 | Feature | Unser Stand | Kaufcheat | Lücke | Ziel |
 |---|---|---|---|---|
 | ESP Box, Distanz, HP | 70 % | 95 % | Gadget-ESP, Bedrohungspriorisierung | 100 % |
-| Radar | 70 % | 90 % | nur 2D | 95 % |
-| Winkel-Aim | 68 % | 94 % | Overshoot-Tuning ungetestet | 100 % |
-| Zielauswahl | 62 % | 90 % | keine Bedrohungslogik | 100 % |
+| Radar | 68 % | 90 % | nur 2D | 95 % |
+| Winkel-Aim | 68 % | 94 % | Totzone unkalibriert | 100 % |
+| Zielauswahl | 64 % | 90 % | keine Bedrohungslogik | 100 % |
 | Varianz | 70 % | 55 % | Vorteil bei uns | 90 % |
 | Feuer-Modi | 70 % | 90 % | Triggerfenster unkalibriert | 100 % |
 | Panic, Restore | 68 % | 70 % | greift nicht bei hartem Kill | 95 % |
-| Spectator | 62 % | 70 % | Auto greift nur auf Trigger und Sichtprüfung | 100 % |
+| Spectator | 66 % | 70 % | Auto greift nur auf Trigger, Sicht und Damage | 100 % |
 | Welt-Gedächtnis | 40 % | 85 % | wird nicht gezeichnet | 95 % |
-| Ballistik | 62 % | 90 % | nur Soldatenwaffe, Raketenvorhalt roh | 100 % |
+| Ballistik | 64 % | 90 % | nur Soldatenwaffe | 100 % |
 | No-Recoil, No-Spread | 50 % | 85 % | Adressen inline, Klassenprofile unkalibriert | 95 % |
-| Sichtprüfung | 65 % | 90 % | Signatur geraten | 100 % |
-| Fahrzeug-Aimbot | 65 % | 88 % | CE_Type geraten, Turm je Typ fehlt | 100 % |
+| Sichtprüfung | 70 % | 90 % | VisFlag ungeprüft, Ray nur Rückfall | 100 % |
+| Fahrzeug-Aimbot | 66 % | 88 % | CE_Type geraten, Turm je Typ fehlt | 100 % |
 | Damage-Mod | 55 % | 80 % | Offsets unbestätigt | 90 % |
 | Profilsystem | 68 % | 92 % | kein Cloud-Abgleich | 100 % |
-| Menüführung | 62 % | 88 % | Fly-Zeile falsche Gruppe, Add-Signatur bricht den Bau | 100 % |
+| Menüführung | 68 % | 88 % | Spalten fast voll, kein Scrollbalken | 100 % |
 | Tastenbelegung | 70 % | 90 % | Vorteil bei uns, freie Aufnahme | 100 % |
 | Chams, Materialfarben | 55 % | 85 % | nur Tönung, kein Durchscheinen | 100 % |
 | Munition und Nachladen | 65 % | 80 % | WE_Ammo geraten | 95 % |
 | Team-ESP getrennt | 65 % | 70 % | – | 95 % |
 | Auflösungs- und DPI-Wechsel | 60 % | 85 % | DPI im Prozess nicht neu gelesen | 95 % |
 | Testbarkeit ohne Gefecht | 70 % | 40 % | Vorteil bei uns | 90 % |
-| Teleport, Fly | 60 % | 85 % | rot, nie gelaufen | 90 % |
+| Teleport, Fly | 62 % | 85 % | rot, nie gelaufen | 90 % |
 | HWID-Spoofer | 60 % | 50 % | Vorteil bei uns, nie gelaufen | 85 % |
 | Diagnose | 92 % | 40 % | Vorteil bei uns | 95 % |
 
@@ -85,8 +90,8 @@ Kaufcheat sie nur halb macht oder ganz lässt:
 - Varianz, Ermüdung, Fitts-Kurve: Kaufcheats zielen zu gleichmäßig
 - Restore auf allen Pfaden, inklusive Absturzfilter
 - Diagnose: Prüflauf, Aufzeichnung, Wiedergabe, Log statt Fehlercode
-- Sichtprüfung ohne PhysicsWorld-Abhängigkeit
-- Spectator-Erkennung mit Namen und Auto-Suspend
+- Sichtprüfung ohne PhysicsWorld-Abhängigkeit, jetzt über ein Sichtbyte
+- Spectator-Erkennung mit Namen und Auto-Verhalten
 - Testbarkeit: Kaufcheats liefern keine Prüfwerkzeuge mit
 - Offenheit: Offsets lesbar, selbst prüfbar
 
@@ -94,15 +99,17 @@ Kaufcheat sie nur halb macht oder ganz lässt:
 
 Funktionsumfang und Bedienung. Dort ist das Kaufcheat stark, und der
 Vorsprung entsteht nur über Tiefe in Einzelfunktionen, nicht über
-schiere Menge. Beide Bereiche stehen bei uns am Nachweisdach — steigen
-dürfen sie erst nach einem Lauf.
+schiere Menge. Beide Bereiche stehen am Nachweisdach — steigen dürfen
+sie erst nach einem Lauf.
 
 ## Was sich mit den Offsets verschiebt
 
 Fahrzeug, Stabilität, Trefferqualität und Sichtprüfung sind die vier
 Blöcke, die nach Verifikation realistisch um 15–25 Punkte steigen.
-Chams, Munition und Fahrzeugtyp hängen an vier neuen, ungeprüften
-Kandidaten und fallen bei Bruch sofort zurück.
+Chams, Munition, Fahrzeugtyp und die Sichtprüfung hängen an fünf neuen,
+ungeprüften Kandidaten und fallen bei Bruch sofort zurück. Die
+Sichtprüfung fällt dabei am härtesten aus, weil `VisFlag` allein
+entscheidet.
 
 ## Was sich nie verschiebt
 
