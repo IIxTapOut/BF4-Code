@@ -24,7 +24,7 @@ Aufwand: S = wenige Zeilen, M = eigener Block, L = eigenes Teilsystem.
 Risiko: grün = kaum messbar, gelb = im Spectate sichtbar, rot = klar
 auffällig.
 
-Der Funktionsblock ist damit bis auf sieben Posten geschlossen. Was
+Der Funktionsblock ist damit bis auf acht Posten geschlossen. Was
 jetzt fehlt, ist kein Feature mehr, sondern der Nachweis: kein Build,
 kein Lauf, kein bestätigter Offset.
 
@@ -59,7 +59,7 @@ kein Lauf, kein bestätigter Offset.
 | Waffenklassifizierung | GEBAUT | über Mündungsgeschwindigkeit | – |
 | Buildwache | GEBAUT | PE-Zeitstempel gegen Marke | keine Versionsnummer |
 | Logstufe | GEBAUT | still / normal / ausführlich im Menü | – |
-| Streamproof | GEBAUT | Bitblt statt DWM | – |
+| Streamproof | GEBAUT | SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE | nur beim Umschalten gesetzt, nicht beim Start |
 
 ## Schreibend
 
@@ -76,7 +76,7 @@ kein Lauf, kein bestätigter Offset.
 | Recoil-Kompensation | GEBAUT | Winkelkorrektur, Stärke 0–1 | Klassenprofile unkalibriert |
 | Damage-Mod | GEBAUT | Min- und Maxschaden, Faktor 1.0–4.0 | Offsets geraten |
 | Quickscope | GEBAUT | Zoom auf Anschlag bei Rechtsklick | nur unter 300 m/s |
-| Chams und Materialfarben | GEBAUT | ChamApply über SE_Mat / MAT_Base, Rückbau in ChamRestore | Doppelrate, Farbwert pro Frame |
+| Chams und Materialfarben | TEIL | ChamApply über SE_Mat / MAT_Base, Rückbau in ChamRestore | nur Farbtönung, kein Durchscheinen; nur bei aktivem ESP und nur für gezeichnete Ziele |
 | Munitionswächter | GEBAUT | AmmoReady, Sperre bei leerer Kammer | WE_Ammo geraten |
 | Teleport zum Wegpunkt | GEBAUT | TeleportTo, Taste F6 | rot, ungetestet |
 | Fly-Hack | GEBAUT | FlyStep, Geschwindigkeit 0–4, Taste F5 | rot, ungetestet |
@@ -124,18 +124,19 @@ kein Lauf, kein bestätigter Offset.
 | Absturzfilter | GEBAUT | CrashFilter, Restore vor dem Abgang |
 | Auflösung neu lesen | GEBAUT | UpdateScreen bei WM_DISPLAYCHANGE |
 | Sitzungsbericht | GEBAUT | ReportSession, KPM und HS-Rate als Datei |
-| Spectator-Auto-Suspend | GEBAUT | schaltet bei Spectator auf Maus-Aim zurück |
+| Spectator-Auto | GEBAUT | Sichtprüfung an, Triggerbot aus, solange ein Spectator da ist |
 | LOS streng | GEBAUT | Schalter, harter Verwerf auf Sichtprüfung |
 
 ## Fehlend
 
-Sieben Posten, keiner davon blockiert den Testlauf.
+Acht Posten, keiner davon blockiert den Testlauf.
 
 | Posten | Wirkung | Aufwand | Risiko |
 |---|---|---|---|
 | Gadget- und Minen-ESP | Claymore, C4, Spawnbake vorher sehen | M | gelb |
 | Priorisierung nach Bedrohung | nächster echter Gegner zuerst | M | grün |
 | Waffen-Icon in der Box | Reichweite und Gefahr auf einen Blick | M | grün |
+| Chams durch Wände | Tönung dringt nicht durch Deckung | M | grün |
 | Zweitmonitor und Fensterverschiebung | Overlay bleibt auf dem richtigen Bildschirm | S | grün |
 | Turmwinkel je Fahrzeugtyp | ein Panzerturm dreht anders als ein Heli | M | gelb |
 | Sitzungsbericht-Auswertung | Vergleich zwischen Runden statt Rohdatei | S | grün |
@@ -192,7 +193,7 @@ auf TOT setzen, nicht weiter benutzen.
 5. Aufzeichnung gegen echte Gefechte, Wiedergabe als Regression
 6. Chams-Farbpfad und Doppelrate beruhigen
 7. Teleport und Fly im Gefecht, dann mit Spectator
-8. Die sieben Restposten in der Reihenfolge der Tabelle
+8. Die acht Restposten in der Reihenfolge der Tabelle
 9. Packer erst, wenn die Exe weitergegeben wird
 
 Nicht geplant: Audio, Power-Positionen, Counter-Matrix, Vehicle-Timer,
@@ -208,14 +209,16 @@ Stationen, Anti-Aim, Ping-Proxy, Lizenz und Anmeldung.
 6. Recoil (0x2B0/0x2B4) und Spread (0x2C0–0x2C8) stehen als Zahlen im Code, nicht in O, und werden vom Prüflauf nicht geprüft
 7. Prüflauf ist nie gelaufen, die Plausibilitätsbereiche sind geschätzt
 8. Neue Kandidaten CP_Name 0x1D0, SE_Mat 0x4A0, WE_Ammo 0x2E0/0x2E4, CE_Type 0x1C0 sind ungeprüft und tragen Namen, Chams, Munitionssperre und Fahrzeugtyp
-9. Fly-Menüzeile übergibt `""` als Typ, dadurch verschieben sich die Argumente: Zeile rendert falsch, Geschwindigkeit nicht sicher erreichbar
-10. Gruppe AIM hat 23 und SYSTEM 26 Zeilen bei 22 Plätzen je Spalte, Scrollverhalten im Suchlauf ungeprüft
-11. Chams schreibt die Materialfarbe pro Frame, bei hoher Bildrate doppelte Schreiblast
-12. gSw und gSh werden jetzt bei WM_DISPLAYCHANGE neu gelesen, aber nicht bei DPI-Wechsel im laufenden Prozess
+9. Menüzeile Fly übergibt "" als Zeiger, dadurch landet sie in ANZEIGE statt SYSTEM
+10. Add ist als (l,int k,void*p) deklariert, alle Aufrufe sind (l,p,k) — der Menüblock bricht den Build
+11. Chams tönt nur die Materialfarbe, kein Durchscheinen; Rückbau hängt an ChamRestore, also an Panic und Menüschluss
+12. gSw und gSh werden bei WM_DISPLAYCHANGE neu gelesen, aber nicht bei DPI-Wechsel im laufenden Prozess
 13. RestoreAll greift bei CrashFilter, nicht bei hartem Kill oder Netzwerkabbruch
 14. Teleport setzt roh auf Wegpunkt-Höhe, kein Bodenabgleich
 15. Buildmarke ist ein Zeitstempel, keine Versionsnummer
 16. Sitzungsbericht schreibt nur, es gibt keine Auswertung
+17. Aufzeichnung steht per Default auf an, RecOpen läuft erst beim Umschalten: es wird ohne Zutun nichts geschrieben
+18. Streamproof wird nur beim Umschalten gesetzt, nach einem Neustart mit Ja im Profil ist es nicht aktiv
 
 ## Risiko-Kurzfassung
 
