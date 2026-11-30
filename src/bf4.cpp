@@ -1,4 +1,4 @@
-// BF4 External 0.9.4 - Paket 4: Quelle holen
+// BF4 External 0.9.5 - Quelle holen
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -45,7 +45,7 @@ int Classify(const Ball&b);
 COLORREF ClassColor(int cls);
 
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.4";
+static const char kVer[]="0.9.5";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
@@ -629,7 +629,7 @@ bool Sha256File(const char*p,char*hex){
             BYTE buf[16384];size_t n;
             while((n=fread(buf,1,sizeof buf,f))>0)BCryptHashData(hH,buf,(ULONG)n,0);
             BYTE dig[32];
-            if(BCryptFinishHash(hH,dig,32)==0){
+            if(BCryptFinishHash(hH,dig,32,0)==0){
                 for(int i=0;i<32;++i)sprintf_s(hex+i*2,3,"%02x",dig[i]);
                 ok=true;
             }
@@ -1878,7 +1878,7 @@ int RunSelfTest(FILE*o){
     T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
-    T(CmpVer("0.9.4","0.9.3")>0&&CmpVer("0.9.3","0.9.4")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
+    T(CmpVer("0.9.5","0.9.4")>0&&CmpVer("0.9.4","0.9.5")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
     T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
     T(strlen(kVer)>0,"version");
