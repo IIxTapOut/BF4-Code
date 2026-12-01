@@ -1,4 +1,4 @@
-// BF4 External 0.9.8 - Automatikpruefung
+// BF4 External 0.9.9 - Kettensuche
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -45,7 +45,7 @@ int Classify(const Ball&b);
 COLORREF ClassColor(int cls);
 
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.8";
+static const char kVer[]="0.9.9";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
@@ -513,6 +513,7 @@ static const char*kCgcSigs[]={
     "48 8B 0D ? ? ? ? 48 85 C9 74",
 };
 bool RayInit(uptr fn,uptr world);
+uptr gSigHit=0;
 bool Attach(){
     gGame=FindWindowA("Battlefield 4",nullptr);if(!gGame)return false;
     GetWindowThreadProcessId(gGame,&gPid);if(!gPid)return false;
@@ -521,6 +522,7 @@ bool Attach(){
     if(!ResolveMod())return false;
     uptr hit=0;for(auto s:kCgcSigs){hit=Scan(s);if(hit)break;}
     if(!hit){Log(L_ERR,"CGC-Pattern nicht gefunden");return false;}
+    gSigHit=hit;
     int32_t rel=RD<int32_t>(hit+3);gCGC=RD<uptr>(hit+3+4+rel);
     if(!Valid(gCGC)){Log(L_ERR,"CGC ungueltig");return false;}
     CheckBuild();ReadWrFlags();
@@ -1700,7 +1702,65 @@ int RunCollect(){
     return 0;
 }
 
-// ---------------- Prueflauf 0.9.8 ----------------
+// ---------------- Kettensuche ----------------
+bool HeapPtr(uptr p){
+    if(p<0x10000||p>=0x7FFFFFFFFFFFULL)return false;
+    if(p>=gBase&&p<gBase+gSize)return false;
+    return true;
+}
+int RunScan(){
+    if(!gH&&!Attach()){Log(L_ERR,"attach fehlgeschlagen");return 1;}
+    uptr cgc=RD<uptr>(gCGC);
+    FILE*f=nullptr;if(fopen_s(&f,"bf_scan.txt","w"))return 2;
+    fprintf(f,"== Kettensuche 0.9.9 ==\nbase=%p size=0x%zX build=%08lX\n",(void*)gBase,gSize,gBuild);
+    fprintf(f,"CGC=%p  Mustertreffer=%p\n\n",(void*)cgc,(void*)gSigHit);
+    if(gSigHit){
+        fprintf(f,"== Musterumfeld ==\n");
+        for(int i=-0x10;i<0x20;++i)fprintf(f,"%02X ",RD<BYTE>(gSigHit+i));
+        fprintf(f,"\n\n");
+    }
+    if(!Valid(cgc)){fprintf(f,"CGC ungueltig\n");fclose(f);return 2;}
+    fprintf(f,"== Rohbild CGC 0x200 ==\n");
+    for(size_t i=0;i<0x200;i+=16){
+        fprintf(f,"%04zX  ",i);
+        for(int j=0;j<16;++j)fprintf(f,"%02X ",RD<BYTE>(cgc+i+j));
+        fputc('\n',f);
+    }
+    struct Hit{uptr at,q;int vt,spieler,erst;};
+    Hit h[64];int nh=0;
+    for(size_t off=0;off<0x2000;off+=8){
+        uptr q=RD<uptr>(cgc+off);
+        if(!HeapPtr(q))continue;
+        uptr vt=RD<uptr>(q);
+        int vtOk=(vt>=gBase&&vt<gBase+gSize)?1:0;
+        int sp=0,erst=0;
+        for(size_t j=0;j<0x1000;j+=8){
+            uptr e=RD<uptr>(q+j);
+            if(!HeapPtr(e)||e==q)continue;
+            int t=RD<int>(e+0x13CC);
+            if(t<0||t>4)continue;
+            uptr so=RD<uptr>(e+0x14B0);
+            if(!HeapPtr(so))continue;
+            uptr hc=RD<uptr>(so+0x140);
+            if(!HeapPtr(hc))continue;
+            float hp=RD<float>(hc+0x20);
+            if(!(hp>=0.f&&hp<=100.f))continue;
+            ++sp;if(sp==1)erst=(int)j;
+        }
+        if((vtOk||sp>0)&&nh<64)h[nh++]={cgc+off,q,vtOk,sp,erst};
+    }
+    for(int i=0;i<nh;++i)for(int j=i+1;j<nh;++j)
+        if(h[j].spieler>h[i].spieler){Hit t=h[i];h[i]=h[j];h[j]=t;}
+    fprintf(f,"\n== Kandidaten (%d) ==\n",nh);
+    for(int i=0;i<nh&&i<20;++i)
+        fprintf(f,"off 0x%04zX -> %p  vtable %d  Spieler %d  erster bei +0x%X\n",
+            (size_t)(h[i].at-cgc),(void*)h[i].q,h[i].vt,h[i].spieler,h[i].erst);
+    fclose(f);
+    Toast("Suche: %d Kandidaten",nh);
+    return 0;
+}
+
+// ---------------- Prueflauf 0.9.9 ----------------
 struct VSum{int ok,bad,skip;};
 VSum gSA{},gSB{};
 int gProbeSus=0;int gProbeWrR=0,gProbeWrS=0;
@@ -1999,7 +2059,7 @@ int RunProbe(){
     FILE*f=nullptr;if(fopen_s(&f,"bf_probe.txt","w"))return 2;
     gProbeSus=0;gProbeWrR=0;gProbeWrS=0;
     gSA={};gSB={};
-    fprintf(f,"== Prueflauf 0.9.8 (Automatik) ==\nbase=%p size=0x%zX build=%08lX ray=%s\n\n",
+    fprintf(f,"== Prueflauf 0.9.9 (Automatik) ==\nbase=%p size=0x%zX build=%08lX ray=%s\n\n",
         (void*)gBase,gSize,gBuild,gRayOk?"an":"aus");
     bool ready=false;DWORD t0=GetTickCount();
     while(GetTickCount()-t0<30000){
@@ -2092,7 +2152,7 @@ int RunSelfTest(FILE*o){
     T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
-    T(CmpVer("0.9.8","0.9.7")>0&&CmpVer("0.9.7","0.9.8")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
+    T(CmpVer("0.9.9","0.9.8")>0&&CmpVer("0.9.8","0.9.9")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
     T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
     T(strlen(kVer)>0,"version");
@@ -2621,6 +2681,7 @@ int main(int argc,char**argv){
     for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--collect"))return RunCollect();
         if(!strcmp(argv[i],"--probe"))return RunProbe();
+        if(!strcmp(argv[i],"--scan"))return RunScan();
         if(!strcmp(argv[i],"--replay"))return RunReplay();
         if(!strcmp(argv[i],"--calib"))return RunCalib();
         if(!strcmp(argv[i],"--check")){bool a=Attach();printf(a?"check ok  ray=%s  build=%08lX\n":"check FEHLER\n",gRayOk?"an":"aus",gBuild);return a?0:1;}
