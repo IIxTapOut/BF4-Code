@@ -1,4 +1,4 @@
-// BF4 External 0.9.5 - Quelle holen
+// BF4 External 0.9.6 - Doppelpruefung
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -45,7 +45,7 @@ int Classify(const Ball&b);
 COLORREF ClassColor(int cls);
 
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.5";
+static const char kVer[]="0.9.6";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
@@ -1711,6 +1711,108 @@ void WrFlagsSave(){
     fprintf(f,"%d %d\n",gProbeWrR,gProbeWrS);fclose(f);
     gWrBad=(gProbeWrR?1:0)|(gProbeWrS?2:0);
 }
+// ---- Referenzkette (etwer / Build 179547) zum Vergleich ----
+void PLine2(FILE*f,const char*name,uptr a,const char*val,bool ok){
+    fprintf(f,"B_%-13s %016llX  %-26s %s\n",name,(unsigned long long)a,val,ok?"ok":"VERDACHT");
+}
+int ProbeRef(FILE*f){
+    uptr cgc=RD<uptr>(gCGC);
+    if(!Valid(cgc)){fprintf(f,"B_CGC ungueltig\n");return 0;}
+    uptr pm=RD<uptr>(cgc+0x60);
+    char b[80];
+    sprintf_s(b,"%p",(void*)pm);PLine2(f,"PlayerMgr",cgc+0x60,b,Valid(pm));
+    if(!Valid(pm))return 0;
+    uptr lp=RD<uptr>(pm+0x540);
+    sprintf_s(b,"%p",(void*)lp);PLine2(f,"LocalPlayer",pm+0x540,b,Valid(lp));
+    uptr cp=0;
+    for(int i=0;i<64;++i){
+        uptr c2=RD<uptr>(pm+0x548+i*8);
+        if(!VObj(c2))continue;
+        if(c2==lp)continue;
+        int t=RD<int>(c2+0x13CC);
+        if(t<0||t>4)continue;
+        uptr s0=RD<uptr>(c2+0x14B0);
+        if(!VObj(s0))continue;
+        cp=c2;break;
+    }
+    if(!cp){fprintf(f,"B_Spieler: keiner brauchbar\n");return 0;}
+    uptr ownSp=lp?RD<uptr>(lp+0x13CC):0;
+    sprintf_s(b,"%p",(void*)cp);PLine2(f,"Spieler",cp,b,true);
+    int tm=RD<int>(cp+0x13CC);
+    sprintf_s(b,"%d (eigen %d)",tm,(int)ownSp);PLine2(f,"Team",cp+0x13CC,b,tm>=0&&tm<=4);
+    int spec=RD<BYTE>(cp+0x13C9);
+    sprintf_s(b,"%d",spec);PLine2(f,"Spectator",cp+0x13C9,b,spec<=1);
+    uptr nm=RD<uptr>(cp+0x40);
+    sprintf_s(b,"%p",(void*)nm);PLine2(f,"NamePtr",cp+0x40,b,Valid(nm));
+    uptr s=RD<uptr>(cp+0x14B0);
+    sprintf_s(b,"%p",(void*)s);PLine2(f,"Soldier",cp+0x14B0,b,Valid(s));
+    if(!Valid(s))return 0;
+    uptr ph=RD<uptr>(s+0x238);
+    sprintf_s(b,"%p",(void*)ph);PLine2(f,"Physics",s+0x238,b,Valid(ph));
+    if(VObj(ph)){
+        M4 m=RD<M4>(ph+0xA0);
+        V3 p{m.m[3][0],m.m[3][1],m.m[3][2]};
+        sprintf_s(b,"%.1f %.1f %.1f",p.x,p.y,p.z);
+        PLine2(f,"Position",ph+0xA0,b,Len(p)>100.f&&Len(p)<20000.f);
+    }
+    float yw=RD<float>(s+0x4D8),pt=RD<float>(s+0x4DC);
+    sprintf_s(b,"%.3f %.3f",yw,pt);PLine2(f,"Angles",s+0x4D8,b,fabsf(yw)<3.2f&&fabsf(pt)<1.6f);
+    int occ=RD<BYTE>(s+0x5B1);
+    sprintf_s(b,"%d",occ);PLine2(f,"Occluded",s+0x5B1,b,occ<=1);
+    uptr hc=RD<uptr>(s+0x140);
+    sprintf_s(b,"%p",(void*)hc);PLine2(f,"HealthComp",s+0x140,b,Valid(hc));
+    if(Valid(hc)){
+        float hp=RD<float>(hc+0x20),mx=RD<float>(hc+0x24);
+        sprintf_s(b,"%.1f / %.1f",hp,mx);PLine2(f,"HP",hc+0x20,b,hp>=0.f&&hp<=100.f&&mx>0.f&&mx<=200.f);
+    }
+    uptr wc=RD<uptr>(s+0x570);
+    sprintf_s(b,"%p",(void*)wc);PLine2(f,"WeaponsComp",s+0x570,b,Valid(wc));
+    if(VObj(wc)){
+        uptr ah=RD<uptr>(wc+0x8D0);
+        sprintf_s(b,"%p",(void*)ah);PLine2(f,"ActiveHandler",wc+0x8D0,b,Valid(ah));
+        if(VObj(ah)){
+            uptr w=RD<uptr>(ah+0x38);
+            sprintf_s(b,"%p",(void*)w);PLine2(f,"ActiveWeapon",ah+0x38,b,Valid(w));
+            if(VObj(w)){
+                uptr cw=RD<uptr>(w+0x49A8);
+                sprintf_s(b,"%p",(void*)cw);PLine2(f,"ClientWeapon",w+0x49A8,b,Valid(cw));
+                if(VObj(cw)){
+                    M4 sm=RD<M4>(cw+0x40);
+                    V3 mz{sm.m[3][0],sm.m[3][1],sm.m[3][2]};
+                    sprintf_s(b,"%.2f %.2f %.2f",mz.x,mz.y,mz.z);
+                    PLine2(f,"Muzzle",cw+0x40,b,Len(mz)>100.f);
+                }
+                uptr fw=RD<uptr>(w+0x49C0);
+                sprintf_s(b,"%p",(void*)fw);PLine2(f,"Firing",w+0x49C0,b,Valid(fw));
+                if(VObj(fw)){
+                    int am=RD<int>(fw+0x1A0),amx=RD<int>(fw+0x1A4);
+                    sprintf_s(b,"%d / %d",am,amx);PLine2(f,"Munition",fw+0x1A0,b,am>=0&&am<=999&&amx>=0&&amx<=999);
+                }
+            }
+        }
+    }
+    uptr rd=RD<uptr>(s+0x580);
+    sprintf_s(b,"%p",(void*)rd);PLine2(f,"RagDoll",s+0x580,b,Valid(rd));
+    V3 feet{};
+    if(VObj(ph)){M4 m=RD<M4>(ph+0xA0);feet={m.m[3][0],m.m[3][1],m.m[3][2]};}
+    if(VObj(rd)){
+        uptr pose=rd+0x88;
+        uptr arr=RD<uptr>(pose+0x28);
+        sprintf_s(b,"%p",(void*)arr);PLine2(f,"BoneArray",pose+0x28,b,Valid(arr));
+        if(Valid(arr)){
+            const int bi[9]={104,142,7,6,5,9,15,184,198};
+            for(int i=0;i<9;++i){
+                uptr e=arr+bi[i]*0x20;
+                V3 p=RD<V3>(e);
+                float d=Len(feet)>1.f?Dst(feet,p):0.f;
+                char n2[16];sprintf_s(n2,"Bone%d",i);
+                sprintf_s(b,"%.2f m",d);
+                PLine2(f,n2,e,b,d>0.f&&d<3.f);
+            }
+        }
+    }
+    return 0;
+}
 int RunProbe(){
     if(!gH&&!Attach()){Log(L_ERR,"attach fehlgeschlagen");return 1;}
     FILE*f=nullptr;if(fopen_s(&f,"bf_probe.txt","w"))return 2;
@@ -1830,6 +1932,8 @@ int RunProbe(){
             }
         }
     }
+    fprintf(f,"\n== REFERENZ (etwer) ==\n");
+    ProbeRef(f);
     WrFlagsSave();
     fprintf(f,"\nERGEBNIS: %d verdaechtig\n",gProbeSus);
     fclose(f);
@@ -1878,7 +1982,7 @@ int RunSelfTest(FILE*o){
     T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
-    T(CmpVer("0.9.5","0.9.4")>0&&CmpVer("0.9.4","0.9.5")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
+    T(CmpVer("0.9.6","0.9.5")>0&&CmpVer("0.9.5","0.9.6")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
     T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
     T(strlen(kVer)>0,"version");
