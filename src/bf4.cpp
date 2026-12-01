@@ -1,4 +1,4 @@
-// BF4 External 0.9.7 - Automatikpruefung
+// BF4 External 0.9.8 - Automatikpruefung
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -45,7 +45,7 @@ int Classify(const Ball&b);
 COLORREF ClassColor(int cls);
 
 // Version fuer die Buildmarke (Stufe C9)
-static const char kVer[]="0.9.7";
+static const char kVer[]="0.9.8";
 
 float HsR();
 bool RayVis(V3 from,V3 to,float tol);
@@ -1700,12 +1700,12 @@ int RunCollect(){
     return 0;
 }
 
-// ---------------- Prueflauf 0.9.7 ----------------
-struct Score{int ok,bad,skip;};
-Score gSA{},gSB{};
+// ---------------- Prueflauf 0.9.8 ----------------
+struct VSum{int ok,bad,skip;};
+VSum gSA{},gSB{};
 int gProbeSus=0;int gProbeWrR=0,gProbeWrS=0;
 
-void VLine(FILE*f,int ch,Score&s,const char*name,uptr a,const char*val,int v){
+void VLine(FILE*f,int ch,VSum&s,const char*name,uptr a,const char*val,int v){
     fprintf(f,"%c_%-13s %016llX  %-28s %s\n",ch?'B':'A',name,(unsigned long long)a,val,
         v>0?"ok":v<0?"n/b":"VERDACHT");
     if(v>0)++s.ok;else if(v==0){++s.bad;++gProbeSus;}else ++s.skip;
@@ -1728,7 +1728,7 @@ void WrFlagsSave(){
 }
 // Kette A: eigene Offsets, am lokalen Soldaten
 int ProbeChainA(FILE*f){
-    Score&s=gSA;char b[96];
+    VSum&s=gSA;char b[96];
     uptr cgc=RD<uptr>(gCGC);
     sprintf_s(b,"%p",(void*)cgc);
     VLine(f,0,s,"CGC",gCGC,b,Valid(cgc)?1:0);
@@ -1856,9 +1856,9 @@ int ProbeChainA(FILE*f){
     }
     if(Valid(gr)&&tl>100.f){
         V3 fwd=Dir(vp);
-        V3 far{tf.x+fwd.x*100.f,tf.y+fwd.y*100.f,tf.z+fwd.z*100.f};
+        V3 fpt{tf.x+fwd.x*100.f,tf.y+fwd.y*100.f,tf.z+fwd.z*100.f};
         POINT q{};
-        if(W2S(far,vp,gSw,gSh,q)){
+        if(W2S(fpt,vp,gSw,gSh,q)){
             float dev=hypotf((float)(q.x-gSw/2),(float)(q.y-gSh/2));
             sprintf_s(b,"%.1f px",dev);
             VLine(f,0,s,"Projektion",0,b,(dev<14.f)?1:0);
@@ -1871,7 +1871,7 @@ int ProbeChainA(FILE*f){
 }
 // Kette B: Referenz-Offsets, gleiche Pruefung am lokalen Soldaten
 int ProbeChainB(FILE*f){
-    Score&s=gSB;char b[96];
+    VSum&s=gSB;char b[96];
     uptr cgc=RD<uptr>(gCGC);
     sprintf_s(b,"%p",(void*)cgc);
     VLine(f,1,s,"CGC",gCGC,b,Valid(cgc)?1:0);
@@ -1999,7 +1999,7 @@ int RunProbe(){
     FILE*f=nullptr;if(fopen_s(&f,"bf_probe.txt","w"))return 2;
     gProbeSus=0;gProbeWrR=0;gProbeWrS=0;
     gSA={};gSB={};
-    fprintf(f,"== Prueflauf 0.9.7 (Automatik) ==\nbase=%p size=0x%zX build=%08lX ray=%s\n\n",
+    fprintf(f,"== Prueflauf 0.9.8 (Automatik) ==\nbase=%p size=0x%zX build=%08lX ray=%s\n\n",
         (void*)gBase,gSize,gBuild,gRayOk?"an":"aus");
     bool ready=false;DWORD t0=GetTickCount();
     while(GetTickCount()-t0<30000){
@@ -2092,7 +2092,7 @@ int RunSelfTest(FILE*o){
     T(TurretOf(150).lead&&!TurretOf(450).lead,"turmlayout");
     T(Kpm()>=0.f,"kpm");
     T(Fatigue()>=0.f&&Fatigue()<=1.f,"muede_grenze");
-    T(CmpVer("0.9.7","0.9.6")>0&&CmpVer("0.9.6","0.9.7")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
+    T(CmpVer("0.9.8","0.9.7")>0&&CmpVer("0.9.7","0.9.8")<0&&CmpVer("1.0","1.0")==0,"version_vergleich");
     char g1[64],g2[64];NewGuid(g1,sizeof g1);NewGuid(g2,sizeof g2);
     T(strlen(g1)==36&&strcmp(g1,g2)!=0,"guid");
     T(strlen(kVer)>0,"version");
